@@ -13,13 +13,15 @@ USERS_PATH = os.path.join(ROOT, 'users.json')
 CONFIG_PATH = os.path.join(ROOT, 'config.json')
 
 SECRET_PATH = os.path.join(ROOT, '.secret')
-if os.path.exists(SECRET_PATH):
-    with open(SECRET_PATH, 'r') as f:
-        SECRET = f.read().strip()
-else:
-    SECRET = secrets.token_hex(32)
-    with open(SECRET_PATH, 'w') as f:
-        f.write(SECRET)
+SECRET = os.environ.get('SESSION_SECRET')
+if not SECRET:
+    if os.path.exists(SECRET_PATH):
+        with open(SECRET_PATH, 'r') as f:
+            SECRET = f.read().strip()
+    else:
+        SECRET = secrets.token_hex(32)
+        with open(SECRET_PATH, 'w') as f:
+            f.write(SECRET)
 
 
 def load_users():
@@ -218,10 +220,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if hmac.compare_digest(hash_pw(pwd, u['salt']), u['hash']):
                 sess = f"{user}.{session_token(user)}"
                 owner = '1' if user == next(iter(users)) else '0'
+                maxage = 30 * 24 * 3600  # 30 days
                 cookies = [
-                    f'session={sess}; Path=/; HttpOnly; SameSite=Lax',
-                    f'user={urllib.parse.quote(user)}; Path=/; SameSite=Lax',
-                    f'owner={owner}; Path=/; SameSite=Lax',
+                    f'session={sess}; Path=/; HttpOnly; SameSite=Lax; Max-Age={maxage}',
+                    f'user={urllib.parse.quote(user)}; Path=/; SameSite=Lax; Max-Age={maxage}',
+                    f'owner={owner}; Path=/; SameSite=Lax; Max-Age={maxage}',
                 ]
                 self.redirect('/', cookies)
             else:
@@ -266,10 +269,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             # Auto-login after register
             sess = f"{user}.{session_token(user)}"
             owner = '1' if user == next(iter(users)) else '0'
+            maxage = 30 * 24 * 3600  # 30 days
             cookies = [
-                f'session={sess}; Path=/; HttpOnly; SameSite=Lax',
-                f'user={urllib.parse.quote(user)}; Path=/; SameSite=Lax',
-                f'owner={owner}; Path=/; SameSite=Lax',
+                f'session={sess}; Path=/; HttpOnly; SameSite=Lax; Max-Age={maxage}',
+                f'user={urllib.parse.quote(user)}; Path=/; SameSite=Lax; Max-Age={maxage}',
+                f'owner={owner}; Path=/; SameSite=Lax; Max-Age={maxage}',
             ]
             self.redirect('/', cookies)
             return
