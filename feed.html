@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feed - Poultry Farm Manager</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b5e20">
+</head>
+<body data-page="feed">
+<div id="app-header"></div>
+<main>
+  <div class="panel">
+    <h2>Add Feed Stock</h2>
+    <form id="feedForm">
+      <div><label>Feed Type</label><input type="text" name="type" placeholder="e.g. Layers mash 50kg" required></div>
+      <div><label>Quantity</label><input type="number" name="qty" min="0" step="0.1" required></div>
+      <div><label>Unit</label>
+        <select name="unit"><option>kg</option><option>bags</option><option>litres</option></select>
+      </div>
+      <div><label>Date</label><input type="date" name="date" required></div>
+      <div><label>&nbsp;</label><button class="btn" type="submit">Add Stock</button></div>
+    </form>
+  </div>
+  <div class="panel">
+    <h2>Current Stock</h2>
+    <table><thead><tr><th>Feed Type</th><th class="num">Quantity</th><th>Unit</th><th>Last Updated</th><th></th></tr></thead>
+    <tbody id="feedTable"></tbody></table>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+document.querySelectorAll('input[type=date]').forEach(i => { if (!i.value) i.value = PF.today(); });
+
+document.getElementById('feedForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (PF.needFarm()) return;
+  const f = new FormData(e.target);
+  const type = f.get('type').trim().toLowerCase();
+  const feed = PF.cur().feed;
+  const existing = feed.find(x => x.type.toLowerCase() === type && x.unit === f.get('unit'));
+  if (existing) { existing.qty += +f.get('qty'); existing.date = f.get('date'); }
+  else feed.push({ id: PF.uid(), type, qty: +f.get('qty'), unit: f.get('unit'), date: f.get('date') });
+  PF.save();
+  e.target.reset();
+  e.target.date.value = PF.today();
+  renderPage();
+});
+
+function renderPage() {
+  document.getElementById('feedTable').innerHTML = PF.cur().feed.map(f =>
+    `<tr><td>${f.type}</td><td class="num">${f.qty}</td><td>${f.unit}</td><td>${PF.fmtDate(f.date)}</td><td><button class="danger" onclick="PF.del('feed','${f.id}')">Del</button></td></tr>`
+  ).join('') || '<tr><td colspan="5" class="empty">No feed recorded</td></tr>';
+}
+renderPage();
+</script>
+</body>
+</html>

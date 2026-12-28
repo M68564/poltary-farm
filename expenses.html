@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expenses - Poultry Farm Manager</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b5e20">
+</head>
+<body data-page="expenses">
+<div id="app-header"></div>
+<main>
+  <div class="panel">
+    <h2>Expenses History</h2>
+    <div id="dateFilter" style="margin-bottom:10px"></div>
+    <table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="num">Amount</th><th></th></tr></thead>
+    <tbody id="erBody">
+      <tr style="background:#fff3e0">
+        <td><input type="date" id="er_date" readonly style="width:100%;padding:5px;font-size:13px;box-sizing:border-box;background:#eceff1"></td>
+        <td><select id="er_cat" style="width:100%;padding:5px;font-size:13px;box-sizing:border-box">
+          <option>Feed</option><option>Medication/Vet</option><option>Labor</option>
+          <option>Equipment</option><option>Utilities</option><option>Chicks</option>
+          <option>Transport</option><option>Other</option>
+        </select></td>
+        <td><input type="text" id="er_desc" placeholder="Optional" style="width:100%;padding:5px;font-size:13px;box-sizing:border-box"></td>
+        <td><input type="number" id="er_amount" min="0" max="5000000" step="0.01" placeholder="₹ (max 50L)" style="width:100%;padding:5px;font-size:13px;box-sizing:border-box"></td>
+        <td></td>
+      </tr>
+    </tbody>
+    <tbody id="expTable"></tbody>
+    <tfoot id="expFoot"></tfoot></table>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+document.getElementById('er_date').value = PF.today();
+document.querySelectorAll('input[type=date]').forEach(i => { if (!i.value) i.value = PF.today(); });
+
+function addRow() {
+  if (PF.needFarm()) return;
+  const date = PF.today(); // always today's date
+  const category = document.getElementById('er_cat').value;
+  const desc = document.getElementById('er_desc').value || '';
+  const amount = +document.getElementById('er_amount').value;
+  if (!date) { alert('Date required'); return; }
+  if (isNaN(amount) || amount < 0 || amount > 5000000) { alert('Amount 0 se 50 lakh tak'); return; }
+  PF.cur().expenses.push({ id: PF.uid(), date, category, amount, desc, ts: Date.now(), by: PF_USER });
+  PF.save();
+  document.getElementById('er_desc').value = '';
+  document.getElementById('er_amount').value = '';
+  document.getElementById('er_date').value = PF.today();
+  document.getElementById('er_cat').selectedIndex = 0;
+  if (viewDate !== 'all') viewDate = date;
+  renderPage();
+}
+window.addRow = addRow;
+
+// Auto-fill description "--" when category is Feed
+document.getElementById('er_cat').addEventListener('change', e => {
+  const desc = document.getElementById('er_desc');
+  if (e.target.value === 'Feed') { desc.value = '--'; desc.readOnly = true; }
+  else { desc.readOnly = false; if (desc.value === '--') desc.value = ''; }
+});
+
+document.getElementById('erBody').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); addRow(); }
+});
+
+function editLocked(x) {
+  if (x.ts && Date.now() - x.ts > 5 * 60 * 1000) {
+    alert('Is record ko save kiye 5 minute se zyada ho gaye — ab edit nahi ho sakta.');
+    return true;
+  }
+  return false;
+}
+
+function editExp(id) {
+  const x = PF.cur().expenses.find(e => e.id === id);
+  if (!x || editLocked(x)) return;
+  const amount = prompt('Amount (₹):', x.amount);
+  if (amount === null) return;
+  const desc = prompt('Description:', x.desc || '');
+  if (desc === null) return;
+  const a = +amount;
+  if (isNaN(a) || a < 0 || a > 5000000) { alert('Amount 0 se 50 lakh tak.'); return; }
+  PF.update('expenses', id, { amount: a, desc });
+}
+window.editExp = editExp;
+
+let viewDate = PF.today();
+
+function setView(d) { viewDate = d; renderPage(); }
+window.setView = setView;
+
+function renderDates() {
+  const dates = [...new Set(PF.cur().expenses.map(x => x.date))].sort().reverse();
+  document.getElementById('dateFilter').innerHTML =
+    `<button class="chip ${viewDate === 'all' ? 'active' : ''}" onclick="setView('all')">All</button>` +
+    dates.map(d => `<button class="chip ${viewDate === d ? 'active' : ''}" onclick="setView('${d}')">${PF.fmtDate(d)}</button>`).join('');
+}
+
+function renderPage() {
+  renderDates();
+  const all = PF.cur().expenses;
+  const shown = viewDate === 'all' ? all : all.filter(x => x.date === viewDate);
+  const expSorted = [...shown].sort((a, b) => b.date.localeCompare(a.date));
+  document.getElementById('expTable').innerHTML = expSorted.map(x =>
+    `<tr><td>${PF.fmtDate(x.date)}</td><td>${x.category}</td><td>${x.desc}</td><td class="num">${PF.money(x.amount)}</td><td><button class="btn" style="padding:4px 10px;font-size:12px;background:#1565c0" onclick="editExp('${x.id}')">Edit</button></td></tr>`
+  ).join('') || '<tr><td colspan="5" class="empty">No expenses recorded</td></tr>';
+
+  const totAmt = shown.reduce((s, x) => s + (x.amount || 0), 0);
+  const byCat = {};
+  shown.forEach(x => byCat[x.category] = (byCat[x.category] || 0) + (x.amount || 0));
+  const catRow = Object.entries(byCat).sort((a, b) => b[1] - a[1])
+    .map(([c, v]) => `${c}: <b>${PF.money(v)}</b>`).join(' &nbsp;|&nbsp; ');
+
+  document.getElementById('expFoot').innerHTML = `
+    <tr style="background:#ffebee;font-weight:700">
+      <td colspan="3">TOTAL (${shown.length} records${viewDate !== 'all' ? ' — ' + PF.fmtDate(viewDate) : ''})</td>
+      <td class="num">${PF.money(totAmt)}</td><td></td></tr>
+    <tr style="background:#fff3e0;font-size:13px">
+      <td colspan="5">${catRow || '—'}</td></tr>`;
+}
+renderPage();
+</script>
+</body>
+</html>

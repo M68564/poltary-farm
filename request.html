@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Request - Poultry Farm Manager</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b5e20">
+</head>
+<body data-page="request">
+<div id="app-header"></div>
+<main>
+  <div class="panel">
+    <h2>Registered Users (Admin Only)</h2>
+    <p id="todayDate" style="font-size:13px;color:var(--muted);margin-bottom:10px"></p>
+    <script>document.getElementById('todayDate').textContent = 'Aaj: ' + new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });</script>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Owner ko sabka data automatic dikhta hai. Kisi user ka data sabko dikhane ke liye <b>Accept</b> dabayein.</p>
+    <table><thead><tr><th>Name</th><th>Username</th><th>Mobile</th><th>Email</th><th>Status</th><th></th></tr></thead>
+    <tbody id="userTable"></tbody></table>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+async function loadUsers() {
+  try {
+    const res = await fetch('/api/users');
+    if (!res.ok) { document.getElementById('userTable').innerHTML = '<tr><td colspan="6" class="empty">Access denied</td></tr>'; return; }
+    const users = await res.json();
+    const owner = users[0];
+    document.getElementById('userTable').innerHTML = users.map((u, i) =>
+      `<tr><td>${u.farm || '-'}</td><td>${u.username}</td><td>${u.mobile || '-'}</td><td>${u.email || '-'}</td>
+       <td>${i === 0 ? '<span class="badge">Owner</span>' : (u.accepted ? '<span class="badge" style="background:#e8f5e9;color:#2e7d32">Accepted</span>' : '<span class="badge" style="background:#fff3e0;color:#ef6c00">Pending</span>')}</td>
+       <td>${i !== 0 && !u.accepted ? `<button class="btn" style="padding:4px 12px;font-size:12px" onclick="acceptUser('${u.username}')">Accept</button>` : ''}</td></tr>`
+    ).join('') || '<tr><td colspan="6" class="empty">No users</td></tr>';
+  } catch { document.getElementById('userTable').innerHTML = '<tr><td colspan="6" class="empty">Error loading</td></tr>'; }
+}
+async function acceptUser(username) {
+  await fetch('/api/accept', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username })
+  });
+  loadUsers();
+  if (typeof PF !== 'undefined' && PF.syncFromServer) PF.syncFromServer();
+}
+window.acceptUser = acceptUser;
+
+loadUsers();
+</script>
+</body>
+</html>

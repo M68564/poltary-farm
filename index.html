@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard - Poultry Farm Manager</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b5e20">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body data-page="dashboard">
+<div id="app-header"></div>
+<main>
+  <div class="cards">
+    <div class="card sales"><div class="label">Total Sales</div><div class="value" id="dSales">0</div></div>
+    <div class="card expense"><div class="label">Total Expenses</div><div class="value" id="dExpenses">0</div></div>
+    <div class="card profit"><div class="label">Profit / Loss</div><div class="value" id="dProfit">0</div></div>
+    <div class="card"><div class="label">Total Birds</div><div class="value" id="dBirds">0</div></div>
+  </div>
+  <div class="two-col">
+    <div class="panel">
+      <h2>Sales by Month</h2>
+      <table><thead><tr><th>Month</th><th class="num">Amount</th></tr></thead><tbody id="salesByMonth"></tbody></table>
+    </div>
+    <div class="panel">
+      <h2>Expenses by Category</h2>
+      <table><thead><tr><th>Category</th><th class="num">Amount</th></tr></thead><tbody id="expByCat"></tbody></table>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Recent Transactions</h2>
+    <table><thead><tr><th>Date</th><th>Type</th><th>Description</th><th class="num">Amount</th></tr></thead>
+    <tbody id="recentTx"></tbody></table>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+function renderPage() {
+  const d = PF.cur();
+  const totalSales = d.sales.reduce((s, x) => s + (x.total || 0), 0);
+  const totalExp = d.expenses.reduce((s, x) => s + (x.amount || 0), 0);
+  const profit = totalSales - totalExp;
+  const totalBirds = d.birds.reduce((s, x) => s + (x.count || 0), 0);
+
+  document.getElementById('dSales').textContent = PF.money(totalSales);
+  document.getElementById('dExpenses').textContent = PF.money(totalExp);
+  const p = document.getElementById('dProfit');
+  p.textContent = PF.money(profit);
+  p.parentElement.classList.toggle('profit', profit >= 0);
+  p.parentElement.classList.toggle('expense', profit < 0);
+  document.getElementById('dBirds').textContent = totalBirds.toLocaleString();
+
+  const byMonth = {};
+  d.sales.forEach(s => { const m = (s.date || '').slice(0, 7); if (m) byMonth[m] = (byMonth[m] || 0) + (s.total || 0); });
+  document.getElementById('salesByMonth').innerHTML = Object.entries(byMonth).sort().reverse().slice(0, 12)
+    .map(([m, v]) => `<tr><td>${m}</td><td class="num">${PF.money(v)}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">No sales yet</td></tr>';
+
+  const byCat = {};
+  d.expenses.forEach(x => byCat[x.category] = (byCat[x.category] || 0) + (x.amount || 0));
+  document.getElementById('expByCat').innerHTML = Object.entries(byCat).sort((a, b) => b[1] - a[1])
+    .map(([c, v]) => `<tr><td>${c}</td><td class="num">${PF.money(v)}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">No expenses yet</td></tr>';
+
+  const tx = [
+    ...d.sales.map(s => ({ date: s.date, type: 'Sale', desc: `${s.item} x${s.qty}`, amount: s.total })),
+    ...d.expenses.map(x => ({ date: x.date, type: 'Expense', desc: `${x.category}${x.desc ? ' - ' + x.desc : ''}`, amount: -x.amount }))
+  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+  document.getElementById('recentTx').innerHTML = tx.map(t =>
+    `<tr><td>${PF.fmtDate(t.date)}</td><td>${t.type}</td><td>${t.desc}</td><td class="num">${PF.money(t.amount)}</td></tr>`
+  ).join('') || '<tr><td colspan="4" class="empty">No transactions yet</td></tr>';
+}
+renderPage();
+</script>
+</body>
+</html>

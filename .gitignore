@@ -1,0 +1,6 @@
+users.json
+config.json
+.secret
+tunnel-url.txt
+__pycache__/
+*.pyc

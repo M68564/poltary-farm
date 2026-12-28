@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Farms - Poultry Farm Manager</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b5e20">
+</head>
+<body data-page="farms">
+<div id="app-header"></div>
+<main>
+  <div class="panel">
+    <h2>Add a New Farm</h2>
+    <form id="farmForm" style="grid-template-columns: 2fr 1fr auto">
+      <div><label>Farm Name</label><input type="text" name="name" placeholder="e.g. Green Valley Farm" required></div>
+      <div><label>&nbsp;</label><button class="btn" type="submit">Create Farm</button></div>
+    </form>
+  </div>
+  <div class="panel">
+    <h2>Your Farms</h2>
+    <div class="farm-grid" id="farmGrid"></div>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+document.getElementById('farmForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = e.target.name.value.trim();
+  if (!name) return;
+  const f = { id: PF.uid(), name, by: PF_USER };
+  PF.db.farms.push(f);
+  PF.db.data[f.id] = PF.freshData();
+  PF.db.active = f.id;
+  PF.save();
+  location.reload();
+});
+
+function farmStats(id) {
+  const d = PF.db.data[id] || PF.freshData();
+  const sales = (d.sales || []).reduce((s, x) => s + (x.total || 0), 0);
+  const exp = (d.expenses || []).reduce((s, x) => s + (x.amount || 0), 0);
+  const birds = (d.birds || []).reduce((s, x) => s + (x.count || 0), 0);
+  return { sales, exp, profit: sales - exp, birds };
+}
+
+function farmImg(name, active) {
+  const hue = (name.length * 47) % 360;
+  return `<div class="farm-img">
+    <img src="assets/farm-scene.svg" alt="${name}" style="filter:hue-rotate(${hue}deg) saturate(1.1)">
+    <div class="farm-title">${name}${active ? ' <span class="badge" style="background:#fff;color:#1b5e20">Active</span>' : ''}
+      <small>Poultry Farm</small></div>
+  </div>`;
+}
+
+function renderPage() {
+  const grid = document.getElementById('farmGrid');
+  if (PF.db.farms.length === 0) {
+    grid.innerHTML = '<p class="empty">No farms yet. Create one above.</p>';
+    return;
+  }
+  // All Farms combined card
+  const allStats = { sales: 0, exp: 0, birds: 0 };
+  PF.db.farms.forEach(f => { const s = farmStats(f.id); allStats.sales += s.sales; allStats.exp += s.exp; allStats.birds += s.birds; });
+  const allCard = `<div class="farm-card" style="border:2px solid var(--green)">
+    ${farmImg('All Farms (combined)', PF.isAll())}
+    <div class="stats">
+      <div><span>Sales:</span> ${PF.money(allStats.sales)}</div>
+      <div><span>Expenses:</span> ${PF.money(allStats.exp)}</div>
+      <div><span>Profit:</span> ${PF.money(allStats.sales - allStats.exp)}</div>
+      <div><span>Birds:</span> ${allStats.birds}</div>
+    </div>
+    <div class="actions">${PF.isAll() ? '' : `<button class="btn" onclick="switchFarm('__all')">Switch</button>`}</div>
+  </div>`;
+  grid.innerHTML = allCard + PF.db.farms.map(f => {
+    const s = farmStats(f.id);
+    const active = f.id === PF.db.active;
+    return `<div class="farm-card">
+      ${farmImg(f.name, active)}
+      <div class="stats">
+        <div><span>Sales:</span> ${PF.money(s.sales)}</div>
+        <div><span>Expenses:</span> ${PF.money(s.exp)}</div>
+        <div><span>Profit:</span> ${PF.money(s.profit)}</div>
+        <div><span>Birds:</span> ${s.birds}</div>
+      </div>
+      <div class="actions">
+        ${active ? '' : `<button class="btn" onclick="switchFarm('${f.id}')">Switch</button>`}
+        <button class="btn" onclick="renameFarm('${f.id}')">Rename</button>
+        <button class="danger" onclick="deleteFarm('${f.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function switchFarm(id) { PF.db.active = id; PF.save(); location.reload(); }
+function renameFarm(id) {
+  const f = PF.db.farms.find(x => x.id === id);
+  if (f.by && f.by !== PF_USER) { alert('Ye farm aapka nahi hai — read-only.'); return; }
+  const name = prompt('Rename farm:', f.name);
+  if (name && name.trim()) { f.name = name.trim(); PF.save(); renderPage(); renderHeader(); }
+}
+function deleteFarm(id) {
+  const f = PF.db.farms.find(x => x.id === id);
+  if (f.by && f.by !== PF_USER) { alert('Ye farm aapka nahi hai — delete allowed nahi.'); return; }
+  if (!confirm(`Delete farm "${f.name}" and ALL its data? This cannot be undone.`)) return;
+  PF.db.farms = PF.db.farms.filter(x => x.id !== id);
+  delete PF.db.data[id];
+  if (PF.db.farms.length === 0) {
+    const nf = { id: PF.uid(), name: 'Mitansh Poultry Farm', by: PF_USER };
+    PF.db.farms.push(nf); PF.db.data[nf.id] = PF.freshData(); PF.db.active = nf.id;
+  } else if (PF.db.active === id) PF.db.active = PF.db.farms[0].id;
+  PF.save();
+  location.reload();
+}
+
+renderPage();
+</script>
+</body>
+</html>

@@ -1,0 +1,340 @@
+import http.server
+import socketserver
+import os
+import urllib.parse
+import hmac
+import hashlib
+import json
+import secrets
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+PORT = int(os.environ.get('PORT', 8000))
+USERS_PATH = os.path.join(ROOT, 'users.json')
+CONFIG_PATH = os.path.join(ROOT, 'config.json')
+
+SECRET_PATH = os.path.join(ROOT, '.secret')
+if os.path.exists(SECRET_PATH):
+    with open(SECRET_PATH, 'r') as f:
+        SECRET = f.read().strip()
+else:
+    SECRET = secrets.token_hex(32)
+    with open(SECRET_PATH, 'w') as f:
+        f.write(SECRET)
+
+
+def load_users():
+    if os.path.exists(USERS_PATH):
+        with open(USERS_PATH, 'r') as f:
+            return json.load(f)
+    # First run: migrate admin from config.json if present
+    users = {}
+    if os.path.exists(CONFIG_PATH):
+        with open(CONFIG_PATH, 'r') as f:
+            cfg = json.load(f)
+        u = cfg.get('admin_user', 'admin')
+        p = cfg.get('admin_password', 'admin123')
+        salt = secrets.token_hex(16)
+        users[u] = {
+            'salt': salt,
+            'hash': hashlib.pbkdf2_hmac('sha256', p.encode(), salt.encode(), 100000).hex(),
+            'farm': 'Thakaryan Poultry Farm'
+        }
+    return users
+
+
+def save_users(users):
+    with open(USERS_PATH, 'w') as f:
+        json.dump(users, f, indent=2)
+
+
+def hash_pw(pwd, salt):
+    return hashlib.pbkdf2_hmac('sha256', pwd.encode(), salt.encode(), 100000).hex()
+
+
+def session_token(user):
+    return hmac.new(SECRET.encode(), ('sess:' + user).encode(), hashlib.sha256).hexdigest()
+
+
+BLOCKED_FILES = {'server.py', 'config.json', 'users.json', '.secret'}
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=ROOT, **kwargs)
+
+    def users(self):
+        return load_users()
+
+    def session_user(self):
+        cookie = self.headers.get('Cookie', '')
+        sess = None
+        user = None
+        for part in cookie.split(';'):
+            if '=' in part:
+                k, v = part.strip().split('=', 1)
+                if k == 'session':
+                    sess = v
+                elif k == 'user':
+                    user = urllib.parse.unquote(v)
+        if not sess or not user or '.' not in sess:
+            return None
+        u, tok = sess.split('.', 1)
+        if u != user:
+            return None
+        if hmac.compare_digest(tok, session_token(u)):
+            return u
+        return None
+
+    def redirect(self, location, cookies=None):
+        self.send_response(302)
+        self.send_header('Location', location)
+        for c in cookies or []:
+            self.send_header('Set-Cookie', c)
+        self.end_headers()
+
+    def serve_file(self, path, status=200, content_type=None, content=None):
+        if content is None:
+            with open(os.path.join(ROOT, path), 'rb') as f:
+                content = f.read()
+        if content_type is None:
+            content_type = 'text/html; charset=utf-8'
+        self.send_response(status)
+        self.send_header('Content-Type', content_type)
+        self.send_header('Content-Length', str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
+
+    def serve_login(self, error=None, info=None):
+        with open(os.path.join(ROOT, 'login.html'), 'rb') as f:
+            content = f.read()
+        msg = ''
+        if error:
+            msg = f'<div class="error">{error}</div>'
+        elif info:
+            msg = f'<div class="info">{info}</div>'
+        content = content.replace(b'<!--ERROR-->', msg.encode())
+        self.serve_file('login.html', content=content)
+
+    def serve_register(self, error=None, info=None):
+        with open(os.path.join(ROOT, 'register.html'), 'rb') as f:
+            content = f.read()
+        msg = ''
+        if error:
+            msg = f'<div class="error">{error}</div>'
+        elif info:
+            msg = f'<div class="info">{info}</div>'
+        content = content.replace(b'<!--ERROR-->', msg.encode())
+        self.serve_file('register.html', content=content)
+
+    def do_GET(self):
+        path = urllib.parse.urlparse(self.path).path
+        users = self.users()
+
+        if path == '/login':
+            if self.session_user():
+                self.redirect('/')
+            else:
+                self.serve_login()
+            return
+
+        if path == '/register':
+            if self.session_user():
+                self.redirect('/')
+            else:
+                self.serve_register()
+            return
+
+        if path == '/api/users':
+            users = self.users()
+            sess = self.session_user()
+            if not sess or sess != next(iter(users), None):
+                self.send_error(403, 'Forbidden')
+                return
+            data = [{'username': u, 'farm': v.get('farm', ''), 'mobile': v.get('mobile', ''), 'email': v.get('email', ''),
+                     'accepted': bool(v.get('accepted', u == next(iter(users), None)))}
+                    for u, v in users.items()]
+            body = json.dumps(data).encode()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if path == '/api/data':
+            sess = self.session_user()
+            users = self.users()
+            if not sess or sess not in users:
+                self.send_error(403, 'Forbidden')
+                return
+            owner = next(iter(users), None)
+            out = {'me': sess, 'isOwner': sess == owner, 'owner': owner, 'users': {}}
+            for u, v in users.items():
+                accepted = bool(v.get('accepted', u == owner))
+                # Non-owner sees: self + owner + accepted users only
+                if sess != owner and u != sess and u != owner and not accepted:
+                    continue
+                out['users'][u] = {'accepted': accepted, 'data': v.get('data')}
+            body = json.dumps(out).encode()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if path == '/logout':
+            self.redirect('/login', [
+                'session=; Max-Age=0; Path=/',
+                'user=; Max-Age=0; Path=/',
+                'owner=; Max-Age=0; Path=/',
+            ])
+            return
+
+        if not self.session_user():
+            self.redirect('/register' if not users else '/login')
+            return
+
+        if os.path.basename(path) in BLOCKED_FILES:
+            self.send_error(403, 'Forbidden')
+            return
+
+        super().do_GET()
+
+    def do_POST(self):
+        path = urllib.parse.urlparse(self.path).path
+        length = int(self.headers.get('Content-Length', 0))
+        body = self.rfile.read(length).decode('utf-8')
+        params = urllib.parse.parse_qs(body)
+
+        if path == '/login':
+            user = params.get('username', [''])[0].strip()
+            pwd = params.get('password', [''])[0]
+            users = self.users()
+            if user not in users:
+                self.serve_login(error='Incorrect — pehle register karein.')
+                return
+            u = users[user]
+            if hmac.compare_digest(hash_pw(pwd, u['salt']), u['hash']):
+                sess = f"{user}.{session_token(user)}"
+                owner = '1' if user == next(iter(users)) else '0'
+                cookies = [
+                    f'session={sess}; Path=/; HttpOnly; SameSite=Lax',
+                    f'user={urllib.parse.quote(user)}; Path=/; SameSite=Lax',
+                    f'owner={owner}; Path=/; SameSite=Lax',
+                ]
+                self.redirect('/', cookies)
+            else:
+                self.serve_login(error='Incorrect password.')
+            return
+
+        if path == '/register':
+            farm = params.get('farm', [''])[0].strip()
+            mobile = params.get('mobile', [''])[0].strip()
+            email = params.get('email', [''])[0].strip()
+            user = params.get('username', [''])[0].strip()
+            pwd = params.get('password', [''])[0]
+            pwd2 = params.get('password2', [''])[0]
+            users = self.users()
+            if user in users:
+                self.serve_register(error='Incorrect — username already taken hai.')
+                return
+            if not farm or not user or not pwd or not mobile or not email:
+                self.serve_register(error='Incorrect — saare fields bharna zaroori hai.')
+                return
+            if len(mobile) != 10 or not mobile.isdigit():
+                self.serve_register(error='Incorrect mobile number — 10 digit hona chahiye.')
+                return
+            if '@' not in email or '.' not in email.split('@')[-1]:
+                self.serve_register(error='Incorrect email address.')
+                return
+            if pwd != pwd2:
+                self.serve_register(error='Incorrect — passwords match nahi karte.')
+                return
+            if len(pwd) < 4:
+                self.serve_register(error='Incorrect — password kam se kam 4 characters ka ho.')
+                return
+            salt = secrets.token_hex(16)
+            users[user] = {
+                'salt': salt,
+                'hash': hash_pw(pwd, salt),
+                'farm': farm,
+                'mobile': mobile,
+                'email': email
+            }
+            save_users(users)
+            # Auto-login after register
+            sess = f"{user}.{session_token(user)}"
+            owner = '1' if user == next(iter(users)) else '0'
+            cookies = [
+                f'session={sess}; Path=/; HttpOnly; SameSite=Lax',
+                f'user={urllib.parse.quote(user)}; Path=/; SameSite=Lax',
+                f'owner={owner}; Path=/; SameSite=Lax',
+            ]
+            self.redirect('/', cookies)
+            return
+
+        if path == '/api/data':
+            sess = self.session_user()
+            users = self.users()
+            if not sess or sess not in users:
+                self.send_error(403, 'Forbidden')
+                return
+            try:
+                payload = json.loads(body or '{}')
+            except Exception:
+                self.send_error(400)
+                return
+            users[sess]['data'] = payload.get('data')
+            save_users(users)
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(b'{}')
+            return
+
+        if path == '/api/accept':
+            sess = self.session_user()
+            users = self.users()
+            if not sess or sess != next(iter(users), None):
+                self.send_error(403, 'Forbidden')
+                return
+            try:
+                payload = json.loads(body or '{}')
+            except Exception:
+                self.send_error(400)
+                return
+            target = payload.get('username', '')
+            if target in users:
+                users[target]['accepted'] = True
+                save_users(users)
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(b'{}')
+            return
+
+        self.send_error(404)
+
+    def guess_type(self, path):
+        ext = os.path.splitext(path)[1].lower()
+        return {
+            '.html': 'text/html',
+            '.css': 'text/css',
+            '.js': 'application/javascript',
+            '.json': 'application/json',
+        }.get(ext, 'application/octet-stream')
+
+    def log_message(self, format, *args):
+        pass
+
+
+if __name__ == '__main__':
+    socketserver.ThreadingTCPServer.allow_reuse_address = True
+    socketserver.ThreadingTCPServer.daemon_threads = True
+    with socketserver.ThreadingTCPServer(('0.0.0.0', PORT), Handler) as httpd:
+        print(f'Server running at http://localhost:{PORT}')
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            print('\nServer stopped.')

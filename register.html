@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register - Poultry Farm Manager</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0d3b1e;
+    background-image:
+      linear-gradient(160deg, rgba(13,59,30,.55) 0%, rgba(27,94,32,.35) 45%, rgba(255,179,0,.25) 100%),
+      url('assets/wallpaper.svg');
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    overflow: hidden;
+    padding: 20px 0;
+  }
+  body::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 70% 20%, rgba(255,241,118,.15), transparent 55%);
+    pointer-events: none;
+  }
+  .login-box {
+    position: relative;
+    background: rgba(255,255,255,.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,.6);
+    border-radius: 20px;
+    padding: 36px 34px;
+    width: 420px;
+    max-width: 94vw;
+    box-shadow: 0 24px 70px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.15) inset;
+    animation: pop .5s ease;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(24px) scale(.97); } to { opacity: 1; transform: none; } }
+  .logo { text-align: center; font-size: 44px; margin-bottom: 6px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.15)); }
+  .login-box h1 {
+    font-size: 21px;
+    text-align: center;
+    background: linear-gradient(90deg, #1b5e20, #43a047, #f9a825);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 4px;
+  }
+  .login-box p { font-size: 13px; color: #78909c; text-align: center; margin-bottom: 18px; }
+  label { font-size: 12px; color: #546e7a; display: block; margin: 12px 0 5px; font-weight: 600; letter-spacing: .3px; }
+  input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid #cfd8dc;
+    border-radius: 10px;
+    font-size: 14px;
+    transition: border-color .2s, box-shadow .2s;
+    background: #f8faf8;
+  }
+  input:focus { outline: none; border-color: #43a047; box-shadow: 0 0 0 3px rgba(67,160,71,.18); background: #fff; }
+  button {
+    width: 100%;
+    margin-top: 20px;
+    padding: 13px;
+    background: linear-gradient(90deg, #1b5e20, #2e7d32 55%, #43a047);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .4px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(27,94,32,.4);
+    transition: transform .15s, box-shadow .15s;
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(27,94,32,.5); }
+  button:active { transform: translateY(0); }
+  .error, .info {
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin-top: 12px;
+    font-weight: 600;
+  }
+  .error { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+  .info { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+  .switch { text-align: center; margin-top: 14px; font-size: 13px; color: #78909c; }
+  .switch a { color: #2e7d32; font-weight: 700; text-decoration: none; }
+  .switch a:hover { text-decoration: underline; }
+  .tagline { text-align: center; font-size: 11px; color: rgba(255,255,255,.75); margin-top: 18px; letter-spacing: 1px; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div>
+  <div class="login-box">
+    <div class="logo">🐔</div>
+    <h1>Poultry Farm Manager</h1>
+    <p>Create your account — register your poultry farm</p>
+    <form method="POST" action="/register">
+      <label>Name</label>
+      <input type="text" name="farm" required>
+      <label>Mobile Number</label>
+      <input type="tel" name="mobile" placeholder="10-digit mobile number" required>
+      <label>Email</label>
+      <input type="email" name="email" placeholder="your@email.com" required>
+      <label>Username</label>
+      <input type="text" name="username" required>
+      <label>Password</label>
+      <input type="password" name="password" required>
+      <label>Confirm Password</label>
+      <input type="password" name="password2" required>
+      <button type="submit">Register →</button>
+    </form>
+    <!--ERROR-->
+    <div class="switch">Already registered? <a href="/login">Login here</a></div>
+  </div>
+  <p class="tagline">Thakaryan Poultry Farm · Mohit Kumar</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Birds - Poultry Farm Manager</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b5e20">
+</head>
+<body data-page="birds">
+<div id="app-header"></div>
+<main>
+  <div class="panel">
+    <h2>Add Birds</h2>
+    <form id="birdForm">
+      <div><label>Type</label>
+        <select name="type" required>
+          <option>Layer</option><option>Broiler</option><option>Breeder</option>
+          <option>Chick</option><option>Other</option>
+        </select>
+      </div>
+      <div><label>Count</label><input type="number" name="count" min="1" step="1" required></div>
+      <div><label>Date Added</label><input type="date" name="date" required></div>
+      <div><label>Notes</label><input type="text" name="notes" placeholder="Optional"></div>
+      <div><label>&nbsp;</label><button class="btn" type="submit">Add Birds</button></div>
+    </form>
+  </div>
+  <div class="panel">
+    <h2>Bird Inventory</h2>
+    <table><thead><tr><th>Type</th><th class="num">Count</th><th>Date Added</th><th>Notes</th><th></th></tr></thead>
+    <tbody id="birdTable"></tbody></table>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+document.querySelectorAll('input[type=date]').forEach(i => { if (!i.value) i.value = PF.today(); });
+
+document.getElementById('birdForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (PF.needFarm()) return;
+  const f = new FormData(e.target);
+  PF.cur().birds.push({ id: PF.uid(), type: f.get('type'), count: +f.get('count'), date: f.get('date'), notes: f.get('notes') || '' });
+  PF.save();
+  e.target.reset();
+  e.target.date.value = PF.today();
+  renderPage();
+});
+
+function renderPage() {
+  const birdGroups = {};
+  PF.cur().birds.forEach(b => {
+    const k = b.type + '|' + b.date;
+    birdGroups[k] = birdGroups[k] || { type: b.type, count: 0, date: b.date, notes: b.notes, ids: [] };
+    birdGroups[k].count += b.count;
+    birdGroups[k].ids.push(b.id);
+  });
+  document.getElementById('birdTable').innerHTML = Object.values(birdGroups)
+    .sort((a, b) => b.date.localeCompare(a.date)).map(g =>
+    `<tr><td><span class="badge">${g.type}</span></td><td class="num">${g.count}</td><td>${PF.fmtDate(g.date)}</td><td>${g.notes}</td><td><button class="danger" onclick="PF.delBirds(['${g.ids.join("','")}'])">Del</button></td></tr>`
+  ).join('') || '<tr><td colspan="5" class="empty">No birds recorded</td></tr>';
+}
+renderPage();
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d3b1e"/>
+      <stop offset=".5" stop-color="#2e7d32"/>
+      <stop offset="1" stop-color="#ffb300"/>
+    </linearGradient>
+    <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#43a047"/>
+      <stop offset="1" stop-color="#1b5e20"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="220" fill="url(#sky)"/>
+  <circle cx="310" cy="70" r="46" fill="#fff59d" opacity=".95"/>
+  <circle cx="310" cy="70" r="70" fill="#fff59d" opacity=".2"/>
+  <g fill="#fff" opacity=".8">
+    <ellipse cx="80" cy="45" rx="38" ry="11"/>
+    <ellipse cx="105" cy="36" rx="26" ry="9"/>
+  </g>
+  <path d="M0 140 Q100 105 200 135 T400 125 V220 H0 Z" fill="url(#gr)"/>
+  <rect x="0" y="170" width="400" height="50" fill="#1b5e20"/>
+  <!-- chicken -->
+  <g transform="translate(255 105)">
+    <line x1="-12" y1="62" x2="-12" y2="95" stroke="#f57f17" stroke-width="5" stroke-linecap="round"/>
+    <line x1="14" y1="62" x2="14" y2="95" stroke="#f57f17" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-12 95 l-10 5 M-12 95 l9 3" stroke="#f57f17" stroke-width="4" stroke-linecap="round"/>
+    <path d="M14 95 l-9 5 M14 95 l10 3" stroke="#f57f17" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="0" cy="30" rx="52" ry="42" fill="#fff"/>
+    <ellipse cx="-12" cy="36" rx="26" ry="22" fill="#eceff1"/>
+    <path d="M40 8 q25 -8 32 12 q-18 12 -32 5 Z" fill="#ffb300"/>
+    <path d="M38 -8 q18 -12 24 8 q4 22 -10 26 q-16 4 -20 -12 q-2 -16 6 -22 Z" fill="#fff"/>
+    <path d="M46 -22 q7 -12 14 -8 q5 3 2 9 q-7 6 -16 -1 Z" fill="#e53935"/>
+    <path d="M62 -8 l20 4 -19 8 Z" fill="#fb8c00"/>
+    <circle cx="50" cy="-12" r="4.5" fill="#263238"/>
+    <path d="M68 4 q8 10 0 18 q-8 -8 0 -18 Z" fill="#e53935"/>
+  </g>
+  <!-- eggs -->
+  <g>
+    <ellipse cx="60" cy="180" rx="13" ry="17" fill="#fffde7" stroke="#d7ccc8" stroke-width="2.5"/>
+    <ellipse cx="88" cy="188" rx="10" ry="13" fill="#fff8e1" stroke="#d7ccc8" stroke-width="2.5"/>
+    <ellipse cx="38" cy="190" rx="9" ry="11" fill="#fff" stroke="#d7ccc8" stroke-width="2"/>
+  </g>
+  <!-- wheat -->
+  <g stroke="#f9a825" stroke-width="4" stroke-linecap="round">
+    <path d="M370 200 q0 -45 0 -60"/>
+    <path d="M390 205 q0 -35 0 -45"/>
+  </g>
+  <g fill="#fdd835">
+    <ellipse cx="370" cy="132" rx="8" ry="14"/>
+    <ellipse cx="364" cy="142" rx="6" ry="10"/>
+    <ellipse cx="376" cy="142" rx="6" ry="10"/>
+    <ellipse cx="390" cy="152" rx="7" ry="11"/>
+    <ellipse cx="385" cy="160" rx="5" ry="8"/>
+    <ellipse cx="395" cy="160" rx="5" ry="8"/>
+  </g>
+</svg>

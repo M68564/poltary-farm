@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Health - Poultry Farm Manager</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b5e20">
+</head>
+<body data-page="health">
+<div id="app-header"></div>
+<main>
+  <div class="cards">
+    <div class="card"><div class="label">Upcoming (7 days)</div><div class="value" id="hUpcoming">0</div></div>
+    <div class="card"><div class="label">Overdue</div><div class="value" id="hOverdue">0</div></div>
+    <div class="card"><div class="label">Total Records</div><div class="value" id="hTotal">0</div></div>
+    <div class="card expense"><div class="label">Total Health Cost</div><div class="value" id="hCost">0</div></div>
+  </div>
+
+  <div class="panel">
+    <h2>Add Health Record</h2>
+    <form id="healthForm">
+      <div><label>Date</label><input type="date" name="date" required></div>
+      <div><label>Type</label>
+        <select name="type" required>
+          <option>Vaccination</option><option>Medicine</option><option>Checkup</option>
+          <option>Treatment</option><option>Other</option>
+        </select>
+      </div>
+      <div><label>Item / Treatment</label><input type="text" name="item" placeholder="e.g. Gumboro vaccine, Oxytetracycline" required></div>
+      <div><label>Birds Affected</label><input type="number" name="birds" min="0" step="1" placeholder="Optional"></div>
+      <div><label>Cost (₹)</label><input type="number" name="cost" min="0" step="0.01" placeholder="Optional"></div>
+      <div><label>Next Due Date</label><input type="date" name="nextDue"></div>
+      <div><label>Notes</label><input type="text" name="notes" placeholder="Optional"></div>
+      <div><label>&nbsp;</label><button class="btn" type="submit">Add Record</button></div>
+    </form>
+  </div>
+
+  <div class="two-col">
+    <div class="panel">
+      <h2>Upcoming / Overdue</h2>
+      <table><thead><tr><th>Due Date</th><th>Type</th><th>Item</th><th>Status</th></tr></thead>
+      <tbody id="dueTable"></tbody></table>
+    </div>
+    <div class="panel">
+      <h2>All Records</h2>
+      <table><thead><tr><th>Date</th><th>Type</th><th>Item</th><th class="num">Birds</th><th class="num">Cost</th><th>Next Due</th><th></th></tr></thead>
+      <tbody id="healthTable"></tbody></table>
+    </div>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+<script>
+document.querySelectorAll('input[type=date]').forEach(i => { if (!i.value && i.name === 'date') i.value = PF.today(); });
+
+document.getElementById('healthForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (PF.needFarm()) return;
+  const f = new FormData(e.target);
+  const d = PF.cur();
+  if (!d.health) d.health = [];
+  d.health.push({
+    id: PF.uid(),
+    date: f.get('date'),
+    type: f.get('type'),
+    item: f.get('item'),
+    birds: +f.get('birds') || 0,
+    cost: +f.get('cost') || 0,
+    nextDue: f.get('nextDue') || '',
+    notes: f.get('notes') || ''
+  });
+  PF.save();
+  e.target.reset();
+  e.target.date.value = PF.today();
+  renderPage();
+});
+
+function renderPage() {
+  const health = PF.cur().health || [];
+  const t = PF.today();
+  const in7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+
+  document.getElementById('hTotal').textContent = health.length;
+  document.getElementById('hCost').textContent = PF.money(health.reduce((s, x) => s + x.cost, 0));
+  document.getElementById('hUpcoming').textContent = health.filter(x => x.nextDue && x.nextDue >= t && x.nextDue <= in7).length;
+  document.getElementById('hOverdue').textContent = health.filter(x => x.nextDue && x.nextDue < t).length;
+
+  const due = health.filter(x => x.nextDue).sort((a, b) => a.nextDue.localeCompare(b.nextDue)).slice(0, 15);
+  document.getElementById('dueTable').innerHTML = due.map(x => {
+    const overdue = x.nextDue < t;
+    const status = overdue ? '<span class="badge" style="background:#ffebee;color:#c62828">Overdue</span>'
+      : x.nextDue <= in7 ? '<span class="badge" style="background:#fff3e0;color:#ef6c00">Due soon</span>'
+      : '<span class="badge">Scheduled</span>';
+    return `<tr><td>${PF.fmtDate(x.nextDue)}</td><td>${x.type}</td><td>${x.item}</td><td>${status}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="empty">No upcoming records</td></tr>';
+
+  const sorted = [...health].sort((a, b) => b.date.localeCompare(a.date));
+  document.getElementById('healthTable').innerHTML = sorted.map(x =>
+    `<tr><td>${PF.fmtDate(x.date)}</td><td>${x.type}</td><td>${x.item}${x.notes ? ' <small style="color:var(--muted)">(' + x.notes + ')</small>' : ''}</td><td class="num">${x.birds || '-'}</td><td class="num">${x.cost ? PF.money(x.cost) : '-'}</td><td>${x.nextDue ? PF.fmtDate(x.nextDue) : '-'}</td><td><button class="danger" onclick="PF.del('health','${x.id}')">Del</button></td></tr>`
+  ).join('') || '<tr><td colspan="7" class="empty">No records yet</td></tr>';
+}
+renderPage();
+</script>
+</body>
+</html>
