@@ -93,9 +93,16 @@ function renderPage() {
   const all = PF.cur().sales;
   const shown = viewDate === 'all' ? all : all.filter(s => s.date === viewDate);
   const salesSorted = [...shown].sort((a, b) => b.date.localeCompare(a.date));
-  document.getElementById('salesTable').innerHTML = salesSorted.map(s =>
-    `<tr><td>${PF.fmtDate(s.date)}</td><td>${s.item}</td><td class="num">${s.qty}</td><td class="num">${PF.money(s.price)}</td><td class="num">${PF.money(s.total)}</td><td>${payCell(s)}</td><td>${s.customer}</td><td><button class="btn" style="padding:4px 10px;font-size:12px;background:#1565c0" onclick="editSale('${s.id}')">Edit</button></td></tr>`
-  ).join('') || '<tr><td colspan="8" class="empty">No sales recorded</td></tr>';
+  const now = Date.now();
+  const canTouch = s => (!s.by || s.by === PF_USER) && (!s.ts || now - s.ts <= 5 * 60 * 1000);
+  document.getElementById('salesTable').innerHTML = salesSorted.map(s => {
+    const ok = canTouch(s);
+    const acts = ok
+      ? `<button class="btn" style="padding:4px 10px;font-size:12px;background:#1565c0" onclick="editSale('${s.id}')">Edit</button>
+         <button class="danger" style="margin-left:4px" onclick="delSale('${s.id}')">Del</button>`
+      : `<span style="font-size:11px;color:#90a4ae">locked</span>`;
+    return `<tr><td>${PF.fmtDate(s.date)}</td><td>${s.item}</td><td class="num">${s.qty}</td><td class="num">${PF.money(s.price)}</td><td class="num">${PF.money(s.total)}</td><td>${payCell(s)}</td><td>${s.customer}</td><td>${acts}</td></tr>`;
+  }).join('') || '<tr><td colspan="8" class="empty">No sales recorded</td></tr>';
 
   const totQty = shown.reduce((s, x) => s + (x.qty || 0), 0);
   const totAmt = shown.reduce((s, x) => s + (x.total || 0), 0);
@@ -161,7 +168,9 @@ function editLocked(s) {
 
 function editSale(id) {
   const s = PF.cur().sales.find(x => x.id === id);
-  if (!s || editLocked(s)) return;
+  if (!s) return;
+  if (s.by && s.by !== PF_USER) { alert('Ye record aapka nahi hai — edit allowed nahi.'); return; }
+  if (editLocked(s)) return;
   const qty = prompt('Quantity (1-5000):', s.qty);
   if (qty === null) return;
   const price = prompt('Unit Price (₹):', s.price);
@@ -175,6 +184,16 @@ function editSale(id) {
   PF.update('sales', id, { qty: q, price: p, customer, payment, total: q * p });
 }
 window.editSale = editSale;
+
+function delSale(id) {
+  const s = PF.cur().sales.find(x => x.id === id);
+  if (!s) return;
+  if (s.by && s.by !== PF_USER) { alert('Ye record aapka nahi hai — delete allowed nahi.'); return; }
+  if (s.ts && Date.now() - s.ts > 5 * 60 * 1000) { alert('Is record ko save kiye 5 minute se zyada ho gaye — ab delete nahi ho sakta.'); return; }
+  if (!confirm('Ye sale record delete karna hai?')) return;
+  PF.del('sales', id);
+}
+window.delSale = delSale;
 
 renderPage();
 </script>

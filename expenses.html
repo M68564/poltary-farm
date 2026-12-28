@@ -77,7 +77,9 @@ function editLocked(x) {
 
 function editExp(id) {
   const x = PF.cur().expenses.find(e => e.id === id);
-  if (!x || editLocked(x)) return;
+  if (!x) return;
+  if (x.by && x.by !== PF_USER) { alert('Ye record aapka nahi hai — edit allowed nahi.'); return; }
+  if (editLocked(x)) return;
   const amount = prompt('Amount (₹):', x.amount);
   if (amount === null) return;
   const desc = prompt('Description:', x.desc || '');
@@ -87,6 +89,16 @@ function editExp(id) {
   PF.update('expenses', id, { amount: a, desc });
 }
 window.editExp = editExp;
+
+function delExp(id) {
+  const x = PF.cur().expenses.find(e => e.id === id);
+  if (!x) return;
+  if (x.by && x.by !== PF_USER) { alert('Ye record aapka nahi hai — delete allowed nahi.'); return; }
+  if (x.ts && Date.now() - x.ts > 5 * 60 * 1000) { alert('Is record ko save kiye 5 minute se zyada ho gaye — ab delete nahi ho sakta.'); return; }
+  if (!confirm('Ye expense record delete karna hai?')) return;
+  PF.del('expenses', id);
+}
+window.delExp = delExp;
 
 let viewDate = PF.today();
 
@@ -105,9 +117,16 @@ function renderPage() {
   const all = PF.cur().expenses;
   const shown = viewDate === 'all' ? all : all.filter(x => x.date === viewDate);
   const expSorted = [...shown].sort((a, b) => b.date.localeCompare(a.date));
-  document.getElementById('expTable').innerHTML = expSorted.map(x =>
-    `<tr><td>${PF.fmtDate(x.date)}</td><td>${x.category}</td><td>${x.desc}</td><td class="num">${PF.money(x.amount)}</td><td><button class="btn" style="padding:4px 10px;font-size:12px;background:#1565c0" onclick="editExp('${x.id}')">Edit</button></td></tr>`
-  ).join('') || '<tr><td colspan="5" class="empty">No expenses recorded</td></tr>';
+  const now = Date.now();
+  const canTouch = x => (!x.by || x.by === PF_USER) && (!x.ts || now - x.ts <= 5 * 60 * 1000);
+  document.getElementById('expTable').innerHTML = expSorted.map(x => {
+    const ok = canTouch(x);
+    const acts = ok
+      ? `<button class="btn" style="padding:4px 10px;font-size:12px;background:#1565c0" onclick="editExp('${x.id}')">Edit</button>
+         <button class="danger" style="margin-left:4px" onclick="delExp('${x.id}')">Del</button>`
+      : `<span style="font-size:11px;color:#90a4ae">locked</span>`;
+    return `<tr><td>${PF.fmtDate(x.date)}</td><td>${x.category}</td><td>${x.desc}</td><td class="num">${PF.money(x.amount)}</td><td>${acts}</td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="empty">No expenses recorded</td></tr>';
 
   const totAmt = shown.reduce((s, x) => s + (x.amount || 0), 0);
   const byCat = {};
