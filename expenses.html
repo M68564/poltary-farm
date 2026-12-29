@@ -14,17 +14,18 @@
   <div class="panel">
     <h2>Expenses History</h2>
     <div id="dateFilter" style="margin-bottom:10px"></div>
-    <table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="num">Amount</th><th></th></tr></thead>
+    <table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="num">Amount</th><th>Loan</th><th></th></tr></thead>
     <tbody id="erBody">
       <tr style="background:#fff3e0">
         <td><input type="date" id="er_date" readonly style="width:100%;padding:5px;font-size:13px;box-sizing:border-box;background:#eceff1"></td>
         <td><select id="er_cat" style="width:100%;padding:5px;font-size:13px;box-sizing:border-box">
           <option>Feed</option><option>Medication/Vet</option><option>Labor</option>
           <option>Equipment</option><option>Utilities</option><option>Chicks</option>
-          <option>Transport</option><option>Loan</option><option>Other</option>
+          <option>Transport</option><option>Other</option>
         </select></td>
         <td><input type="text" id="er_desc" placeholder="Optional" style="width:100%;padding:5px;font-size:13px;box-sizing:border-box"></td>
         <td><input type="number" id="er_amount" min="0" max="5000000" step="0.01" placeholder="₹ (max 50L)" style="width:100%;padding:5px;font-size:13px;box-sizing:border-box"></td>
+        <td style="text-align:center"><input type="checkbox" id="er_loan" title="Loan expense?"></td>
         <td></td>
       </tr>
     </tbody>
@@ -43,12 +44,14 @@ function addRow() {
   const category = document.getElementById('er_cat').value;
   const desc = document.getElementById('er_desc').value || '';
   const amount = +document.getElementById('er_amount').value;
+  const loan = document.getElementById('er_loan').checked;
   if (!date) { alert('Date required'); return; }
   if (isNaN(amount) || amount < 0 || amount > 5000000) { alert('Amount 0 se 50 lakh tak'); return; }
-  PF.cur().expenses.push({ id: PF.uid(), date, category, amount, desc, ts: Date.now(), by: PF_USER });
+  PF.cur().expenses.push({ id: PF.uid(), date, category, amount, desc, loan, ts: Date.now(), by: PF_USER });
   PF.save();
   document.getElementById('er_desc').value = '';
   document.getElementById('er_amount').value = '';
+  document.getElementById('er_loan').checked = false;
   document.getElementById('er_date').value = PF.today();
   document.getElementById('er_cat').selectedIndex = 0;
   if (viewDate !== 'all') viewDate = date;
@@ -112,10 +115,10 @@ function renderDates() {
     dates.map(d => `<button class="chip ${viewDate === d ? 'active' : ''}" onclick="setView('${d}')">${PF.fmtDate(d)}</button>`).join('');
 }
 
-function expCatCell(x) {
-  if (x.category !== 'Loan') return x.category;
+function loanCell(x) {
+  if (!x.loan && x.category !== 'Loan') return '<span style="color:#90a4ae">—</span>';
   const cleared = !!x.loanClear;
-  return `<span class="badge" style="background:#fff3e0;color:#ef6c00">Loan</span> ` +
+  return `<span class="badge" style="background:#fff3e0;color:#ef6c00">loan</span> ` +
     `<label style="font-size:12px;white-space:nowrap;cursor:pointer" title="Loan clear kiya?">
       <input type="checkbox" ${cleared ? 'checked' : ''} onchange="toggleLoan('${x.id}', this.checked)"> ${cleared ? '<b style="color:#2e7d32">cleared</b>' : 'clear?'}</label>`;
 }
@@ -138,8 +141,8 @@ function renderPage() {
       ? `<button class="btn" style="padding:4px 10px;font-size:12px;background:#1565c0" onclick="editExp('${x.id}')">Edit</button>
          <button class="danger" style="margin-left:4px" onclick="delExp('${x.id}')">Del</button>`
       : `<span style="font-size:11px;color:#90a4ae">locked</span>`;
-    return `<tr><td>${PF.fmtDate(x.date)}</td><td>${expCatCell(x)}</td><td>${x.desc}</td><td class="num">${PF.money(x.amount)}</td><td>${acts}</td></tr>`;
-  }).join('') || '<tr><td colspan="5" class="empty">No expenses recorded</td></tr>';
+    return `<tr><td>${PF.fmtDate(x.date)}</td><td>${x.category}</td><td>${x.desc}</td><td class="num">${PF.money(x.amount)}</td><td>${loanCell(x)}</td><td>${acts}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="empty">No expenses recorded</td></tr>';
 
   const totAmt = shown.reduce((s, x) => s + (x.amount || 0), 0);
   const byCat = {};
@@ -147,8 +150,8 @@ function renderPage() {
   const catRow = Object.entries(byCat).sort((a, b) => b[1] - a[1])
     .map(([c, v]) => `${c}: <b>${PF.money(v)}</b>`).join(' &nbsp;|&nbsp; ');
 
-  const loanPending = shown.filter(x => x.category === 'Loan' && !x.loanClear).reduce((s, x) => s + (x.amount || 0), 0);
-  const loanCleared = shown.filter(x => x.category === 'Loan' && x.loanClear).reduce((s, x) => s + (x.amount || 0), 0);
+  const loanPending = shown.filter(x => (x.loan || x.category === 'Loan') && !x.loanClear).reduce((s, x) => s + (x.amount || 0), 0);
+  const loanCleared = shown.filter(x => (x.loan || x.category === 'Loan') && x.loanClear).reduce((s, x) => s + (x.amount || 0), 0);
   const loanRow = (loanPending || loanCleared)
     ? `Pending Loan: <b style="color:#ef6c00">${PF.money(loanPending)}</b> &nbsp;|&nbsp; Cleared Loan: <b style="color:#2e7d32">${PF.money(loanCleared)}</b>`
     : '';
@@ -156,10 +159,10 @@ function renderPage() {
   document.getElementById('expFoot').innerHTML = `
     <tr style="background:#ffebee;font-weight:700">
       <td colspan="3">TOTAL (${shown.length} records${viewDate !== 'all' ? ' — ' + PF.fmtDate(viewDate) : ''})</td>
-      <td class="num">${PF.money(totAmt)}</td><td></td></tr>
-    ${loanRow ? `<tr style="background:#fff8e1;font-size:13px"><td colspan="5">${loanRow}</td></tr>` : ''}
+      <td class="num">${PF.money(totAmt)}</td><td></td><td></td></tr>
+    ${loanRow ? `<tr style="background:#fff8e1;font-size:13px"><td colspan="6">${loanRow}</td></tr>` : ''}
     <tr style="background:#fff3e0;font-size:13px">
-      <td colspan="5">${catRow || '—'}</td></tr>`;
+      <td colspan="6">${catRow || '—'}</td></tr>`;
 }
 renderPage();
 </script>
