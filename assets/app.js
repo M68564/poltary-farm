@@ -17,7 +17,7 @@ function loadDB() {
     if (!d) return fresh();
     if (!d.farms) {
       // Migrate old single-farm format
-      const farm = { id: uid(), name: d.farmName || 'Mitansh Poultry Farm', by: PF_USER };
+      const farm = { id: uid(), name: d.farmName || 'Thakaryan Poultry Farm', by: PF_USER };
       return { farms: [farm], active: farm.id, data: { [farm.id]: { sales: d.sales || [], expenses: d.expenses || [], birds: d.birds || [], feed: d.feed || [], health: d.health || [] } } };
     }
     Object.values(d.data).forEach(x => { if (x) delete x.loans; });
@@ -37,7 +37,7 @@ function loadDB() {
   } catch { return fresh(); }
 }
 function fresh() {
-  const f = { id: uid(), name: 'Mitansh Poultry Farm', by: PF_USER };
+  const f = { id: uid(), name: 'Thakaryan Poultry Farm', by: PF_USER };
   return { farms: [f], active: f.id, data: { [f.id]: freshData() } };
 }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -276,7 +276,7 @@ function initHeader() {
     PF.db.farms = PF.db.farms.filter(x => x.id !== PF.db.active);
     delete PF.db.data[PF.db.active];
     if (PF.db.farms.length === 0) {
-      const nf = { id: uid(), name: 'Mitansh Poultry Farm', by: PF_USER };
+      const nf = { id: uid(), name: 'Thakaryan Poultry Farm', by: PF_USER };
       PF.db.farms.push(nf); PF.db.data[nf.id] = freshData(); PF.db.active = nf.id;
     } else PF.db.active = PF.db.farms[0].id;
     PF.save();
