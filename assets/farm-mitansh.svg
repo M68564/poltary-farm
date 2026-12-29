@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1b3e"/>
+      <stop offset=".55" stop-color="#1565c0"/>
+      <stop offset="1" stop-color="#ffb300"/>
+    </linearGradient>
+    <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#43a047"/>
+      <stop offset="1" stop-color="#1b5e20"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="220" fill="url(#sky)"/>
+  <circle cx="340" cy="50" r="38" fill="#fff59d" opacity=".95"/>
+  <circle cx="340" cy="50" r="60" fill="#fff59d" opacity=".18"/>
+  <g fill="#fff" opacity=".75">
+    <ellipse cx="90" cy="42" rx="36" ry="10"/>
+    <ellipse cx="114" cy="34" rx="24" ry="8"/>
+  </g>
+  <path d="M0 135 Q110 100 210 132 T400 122 V220 H0 Z" fill="url(#gr)"/>
+  <rect x="0" y="168" width="400" height="52" fill="#1b5e20"/>
+
+  <!-- chicken -->
+  <g transform="translate(170 100)">
+    <line x1="-12" y1="60" x2="-12" y2="92" stroke="#f57f17" stroke-width="5" stroke-linecap="round"/>
+    <line x1="14" y1="60" x2="14" y2="92" stroke="#f57f17" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-12 92 l-10 5 M-12 92 l9 3" stroke="#f57f17" stroke-width="4" stroke-linecap="round"/>
+    <path d="M14 92 l-9 5 M14 92 l10 3" stroke="#f57f17" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="0" cy="28" rx="52" ry="42" fill="#fff"/>
+    <ellipse cx="-12" cy="34" rx="26" ry="22" fill="#eceff1"/>
+    <path d="M40 8 q25 -8 32 12 q-18 12 -32 5 Z" fill="#ffb300"/>
+    <path d="M38 -8 q18 -12 24 8 q4 22 -10 26 q-16 4 -20 -12 q-2 -16 6 -22 Z" fill="#fff"/>
+    <path d="M46 -22 q7 -12 14 -8 q5 3 2 9 q-7 6 -16 -1 Z" fill="#e53935"/>
+    <path d="M62 -8 l20 4 -19 8 Z" fill="#fb8c00"/>
+    <circle cx="50" cy="-12" r="4.5" fill="#263238"/>
+    <path d="M68 4 q8 10 0 18 q-8 -8 0 -18 Z" fill="#e53935"/>
+  </g>
+
+  <!-- eggs -->
+  <g>
+    <ellipse cx="290" cy="178" rx="14" ry="18" fill="#fffde7" stroke="#d7ccc8" stroke-width="2.5"/>
+    <ellipse cx="322" cy="187" rx="11" ry="14" fill="#fff8e1" stroke="#d7ccc8" stroke-width="2.5"/>
+    <ellipse cx="266" cy="189" rx="10" ry="12" fill="#fff" stroke="#d7ccc8" stroke-width="2"/>
+  </g>
+
+  <!-- wheat -->
+  <g stroke="#f9a825" stroke-width="4" stroke-linecap="round">
+    <path d="M30 200 q0 -45 0 -60"/>
+    <path d="M48 204 q0 -32 0 -42"/>
+  </g>
+  <g fill="#fdd835">
+    <ellipse cx="30" cy="132" rx="8" ry="14"/>
+    <ellipse cx="24" cy="142" rx="6" ry="10"/>
+    <ellipse cx="36" cy="142" rx="6" ry="10"/>
+    <ellipse cx="48" cy="154" rx="7" ry="11"/>
+    <ellipse cx="43" cy="162" rx="5" ry="8"/>
+    <ellipse cx="53" cy="162" rx="5" ry="8"/>
+  </g>
+
+  <!-- farm name banner -->
+  <rect x="0" y="0" width="400" height="34" fill="rgba(0,0,0,.35)"/>
+  <text x="200" y="23" text-anchor="middle" font-family="Segoe UI, Arial" font-size="15" font-weight="bold" fill="#ffffff" letter-spacing="1">MITANSH POULTRY FARM</text>
+</svg>

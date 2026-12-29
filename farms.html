@@ -50,9 +50,13 @@ function farmStats(id) {
 }
 
 function farmImg(name, active) {
-  const hue = (name.length * 47) % 360;
+  let src = 'assets/farm-scene.svg';
+  const n = name.toLowerCase();
+  if (n.includes('all farms')) src = 'assets/farm-all.svg';
+  else if (n.includes('thakaryan')) src = 'assets/farm-thakaryan.svg';
+  else if (n.includes('mitansh')) src = 'assets/farm-mitansh.svg';
   return `<div class="farm-img">
-    <img src="assets/farm-scene.svg" alt="${name}" style="filter:hue-rotate(${hue}deg) saturate(1.1)">
+    <img src="${src}" alt="${name}">
     <div class="farm-title">${name}${active ? ' <span class="badge" style="background:#fff;color:#1b5e20">Active</span>' : ''}
       <small>Poultry Farm</small></div>
   </div>`;
