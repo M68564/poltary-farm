@@ -25,11 +25,13 @@ if not SECRET:
 
 
 def load_users():
+    users = {}
     if os.path.exists(USERS_PATH):
         with open(USERS_PATH, 'r') as f:
-            return json.load(f)
+            users = json.load(f)
+    if users:
+        return users
     # First run: migrate admin from config.json if present
-    users = {}
     if os.path.exists(CONFIG_PATH):
         with open(CONFIG_PATH, 'r') as f:
             cfg = json.load(f)
