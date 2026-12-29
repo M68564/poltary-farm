@@ -30,6 +30,14 @@ def load_users():
         with open(USERS_PATH, 'r') as f:
             users = json.load(f)
     if users:
+        # Ensure default admin always exists
+        if 'admin' not in users:
+            salt = secrets.token_hex(16)
+            users['admin'] = {
+                'salt': salt,
+                'hash': hashlib.pbkdf2_hmac('sha256', b'admin123', salt.encode(), 100000).hex(),
+                'farm': 'Thakaryan Poultry Farm'
+            }
         return users
     # First run: migrate admin from config.json if present
     if os.path.exists(CONFIG_PATH):
