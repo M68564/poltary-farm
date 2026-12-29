@@ -11,7 +11,7 @@
 <body data-page="farms">
 <div id="app-header"></div>
 <main>
-  <div class="panel">
+  <div class="panel" id="addFarmPanel">
     <h2>Add a New Farm</h2>
     <form id="farmForm" style="grid-template-columns: 2fr 1fr auto">
       <div><label>Farm Name</label><input type="text" name="name" placeholder="e.g. Green Valley Farm" required></div>
@@ -25,8 +25,12 @@
 </main>
 <script src="assets/app.js"></script>
 <script>
+// Add Farm panel — owner only
+document.getElementById('addFarmPanel').style.display = PF_OWNER ? '' : 'none';
+
 document.getElementById('farmForm').addEventListener('submit', e => {
   e.preventDefault();
+  if (!PF_OWNER) { alert('Sirf owner new farm add kar sakta hai.'); return; }
   const name = e.target.name.value.trim();
   if (!name) return;
   const f = { id: PF.uid(), name, by: PF_USER };
