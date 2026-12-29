@@ -57,7 +57,7 @@ function renderPage() {
   });
   document.getElementById('birdTable').innerHTML = Object.values(birdGroups)
     .sort((a, b) => b.date.localeCompare(a.date)).map(g =>
-    `<tr><td><span class="badge">${g.type}</span></td><td class="num">${g.count}</td><td>${PF.fmtDate(g.date)}</td><td>${g.notes}</td><td><button class="danger" onclick="PF.delBirds(['${g.ids.join("','")}'])">Del</button></td></tr>`
+    `<tr><td><span class="badge">${PF.esc(g.type)}</span></td><td class="num">${g.count}</td><td>${PF.fmtDate(g.date)}</td><td>${PF.esc(g.notes)}</td><td><button class="danger" onclick="PF.delBirds(['${g.ids.join("','")}'])">Del</button></td></tr>`
   ).join('') || '<tr><td colspan="5" class="empty">No birds recorded</td></tr>';
 }
 renderPage();

@@ -125,7 +125,7 @@ function renderPage() {
       ? `<button class="btn" style="padding:4px 10px;font-size:12px;background:#1565c0" onclick="editExp('${x.id}')">Edit</button>
          <button class="danger" style="margin-left:4px" onclick="delExp('${x.id}')">Del</button>`
       : `<span style="font-size:11px;color:#90a4ae">locked</span>`;
-    return `<tr><td>${PF.fmtDate(x.date)}</td><td>${x.category}</td><td>${x.desc}</td><td class="num">${PF.money(x.amount)}</td><td>${acts}</td></tr>`;
+    return `<tr><td>${PF.fmtDate(x.date)}</td><td>${x.category}</td><td>${PF.esc(x.desc)}</td><td class="num">${PF.money(x.amount)}</td><td>${acts}</td></tr>`;
   }).join('') || '<tr><td colspan="5" class="empty">No expenses recorded</td></tr>';
 
   const totAmt = shown.reduce((s, x) => s + (x.amount || 0), 0);

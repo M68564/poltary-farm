@@ -93,12 +93,12 @@ function renderPage() {
     const status = overdue ? '<span class="badge" style="background:#ffebee;color:#c62828">Overdue</span>'
       : x.nextDue <= in7 ? '<span class="badge" style="background:#fff3e0;color:#ef6c00">Due soon</span>'
       : '<span class="badge">Scheduled</span>';
-    return `<tr><td>${PF.fmtDate(x.nextDue)}</td><td>${x.type}</td><td>${x.item}</td><td>${status}</td></tr>`;
+    return `<tr><td>${PF.fmtDate(x.nextDue)}</td><td>${PF.esc(x.type)}</td><td>${PF.esc(x.item)}</td><td>${status}</td></tr>`;
   }).join('') || '<tr><td colspan="4" class="empty">No upcoming records</td></tr>';
 
   const sorted = [...health].sort((a, b) => b.date.localeCompare(a.date));
   document.getElementById('healthTable').innerHTML = sorted.map(x =>
-    `<tr><td>${PF.fmtDate(x.date)}</td><td>${x.type}</td><td>${x.item}${x.notes ? ' <small style="color:var(--muted)">(' + x.notes + ')</small>' : ''}</td><td class="num">${x.birds || '-'}</td><td class="num">${x.cost ? PF.money(x.cost) : '-'}</td><td>${x.nextDue ? PF.fmtDate(x.nextDue) : '-'}</td><td><button class="danger" onclick="PF.del('health','${x.id}')">Del</button></td></tr>`
+    `<tr><td>${PF.fmtDate(x.date)}</td><td>${PF.esc(x.type)}</td><td>${PF.esc(x.item)}${x.notes ? ' <small style="color:var(--muted)">(' + PF.esc(x.notes) + ')</small>' : ''}</td><td class="num">${x.birds || '-'}</td><td class="num">${x.cost ? PF.money(x.cost) : '-'}</td><td>${x.nextDue ? PF.fmtDate(x.nextDue) : '-'}</td><td><button class="danger" onclick="PF.del('health','${x.id}')">Del</button></td></tr>`
   ).join('') || '<tr><td colspan="7" class="empty">No records yet</td></tr>';
 }
 renderPage();

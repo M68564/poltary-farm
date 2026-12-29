@@ -72,7 +72,7 @@ function renderPage() {
     ...d.expenses.map(x => ({ date: x.date, type: 'Expense', desc: `${x.category}${x.desc ? ' - ' + x.desc : ''}`, amount: -x.amount }))
   ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
   document.getElementById('recentTx').innerHTML = tx.map(t =>
-    `<tr><td>${PF.fmtDate(t.date)}</td><td>${t.type}</td><td>${t.desc}</td><td class="num">${PF.money(t.amount)}</td></tr>`
+    `<tr><td>${PF.fmtDate(t.date)}</td><td>${t.type}</td><td>${PF.esc(t.desc)}</td><td class="num">${PF.money(t.amount)}</td></tr>`
   ).join('') || '<tr><td colspan="4" class="empty">No transactions yet</td></tr>';
 }
 renderPage();

@@ -6,6 +6,7 @@ import hmac
 import hashlib
 import json
 import secrets
+import threading
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get('PORT', 8000))
@@ -77,7 +78,10 @@ def session_token(user):
     return hmac.new(SECRET.encode(), ('sess:' + user).encode(), hashlib.sha256).hexdigest()
 
 
-BLOCKED_FILES = {'server.py', 'config.json', 'users.json', '.secret'}
+BLOCKED_FILES = {'server.py', 'config.json', 'users.json', 'users.json.tmp', '.secret',
+                 'start_all.py', 'start.bat', 'render.yaml', 'requirements.txt', '.gitignore'}
+BLOCKED_DIRS = {'.git', 'bore', '__pycache__'}
+USERS_LOCK = threading.Lock()
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -217,7 +221,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.redirect('/register' if not users else '/login')
             return
 
-        if os.path.basename(path) in BLOCKED_FILES:
+        parts = [p for p in path.split('/') if p]
+        if any(p in BLOCKED_DIRS for p in parts) or (parts and parts[-1] in BLOCKED_FILES):
             self.send_error(403, 'Forbidden')
             return
 
@@ -257,85 +262,69 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
 
         if path == '/register':
-            farm = params.get('farm', [''])[0].strip()
-            mobile = params.get('mobile', [''])[0].strip()
-            email = params.get('email', [''])[0].strip()
-            user = params.get('username', [''])[0].strip()
-            pwd = params.get('password', [''])[0]
-            pwd2 = params.get('password2', [''])[0]
-            users = self.users()
-            if user in users:
-                self.serve_register(error='Incorrect — username already taken hai.')
-                return
-            if not farm or not user or not pwd or not mobile or not email:
-                self.serve_register(error='Incorrect — saare fields bharna zaroori hai.')
-                return
-            if len(mobile) != 10 or not mobile.isdigit():
-                self.serve_register(error='Incorrect mobile number — 10 digit hona chahiye.')
-                return
-            if '@' not in email or '.' not in email.split('@')[-1]:
-                self.serve_register(error='Incorrect email address.')
-                return
-            if pwd != pwd2:
-                self.serve_register(error='Incorrect — passwords match nahi karte.')
-                return
-            if len(pwd) < 4:
-                self.serve_register(error='Incorrect — password kam se kam 4 characters ka ho.')
-                return
-            salt = secrets.token_hex(16)
-            users[user] = {
-                'salt': salt,
-                'hash': hash_pw(pwd, salt),
-                'farm': farm,
-                'mobile': mobile,
-                'email': email
-            }
-            save_users(users)
-            # Auto-login after register
-            sess = f"{user}.{session_token(user)}"
-            owner = '1' if user == next(iter(users)) else '0'
-            maxage = 30 * 24 * 3600  # 30 days
-            cookies = [
-                f'session={sess}; Path=/; HttpOnly; SameSite=Lax; Max-Age={maxage}',
-                f'user={urllib.parse.quote(user)}; Path=/; SameSite=Lax; Max-Age={maxage}',
-                f'owner={owner}; Path=/; SameSite=Lax; Max-Age={maxage}',
-            ]
-            self.redirect('/', cookies)
+            with USERS_LOCK:
+                farm = params.get('farm', [''])[0].strip()
+                mobile = params.get('mobile', [''])[0].strip()
+                email = params.get('email', [''])[0].strip()
+                user = params.get('username', [''])[0].strip()
+                pwd = params.get('password', [''])[0]
+                pwd2 = params.get('password2', [''])[0]
+                users = self.users()
+                if user in users:
+                    self.serve_register(error='Incorrect — username already taken hai.')
+                    return
+                if not user.replace('_', '').isalnum() or not (3 <= len(user) <= 30):
+                    self.serve_register(error='Incorrect username — sirf letters, numbers, underscore (3-30 chars).')
+                    return
+                if not farm or not user or not pwd or not mobile or not email:
+                    self.serve_register(error='Incorrect — saare fields bharna zaroori hai.')
+                    return
+                if len(mobile) != 10 or not mobile.isdigit():
+                    self.serve_register(error='Incorrect mobile number — 10 digit hona chahiye.')
+                    return
+                if '@' not in email or '.' not in email.split('@')[-1]:
+                    self.serve_register(error='Incorrect email address.')
+                    return
+                if pwd != pwd2:
+                    self.serve_register(error='Incorrect — passwords match nahi karte.')
+                    return
+                if len(pwd) < 4:
+                    self.serve_register(error='Incorrect — password kam se kam 4 characters ka ho.')
+                    return
+                salt = secrets.token_hex(16)
+                users[user] = {
+                    'salt': salt,
+                    'hash': hash_pw(pwd, salt),
+                    'farm': farm,
+                    'mobile': mobile,
+                    'email': email
+                }
+                save_users(users)
+                # Auto-login after register
+                sess = f"{user}.{session_token(user)}"
+                owner = '1' if user == next(iter(users)) else '0'
+                maxage = 30 * 24 * 3600  # 30 days
+                cookies = [
+                    f'session={sess}; Path=/; HttpOnly; SameSite=Lax; Max-Age={maxage}',
+                    f'user={urllib.parse.quote(user)}; Path=/; SameSite=Lax; Max-Age={maxage}',
+                    f'owner={owner}; Path=/; SameSite=Lax; Max-Age={maxage}',
+                ]
+                self.redirect('/', cookies)
             return
 
         if path == '/api/data':
-            sess = self.session_user()
-            users = self.users()
-            if not sess or sess not in users:
-                self.send_error(403, 'Forbidden')
-                return
-            try:
-                payload = json.loads(body or '{}')
-            except Exception:
-                self.send_error(400)
-                return
-            users[sess]['data'] = payload.get('data')
-            save_users(users)
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json')
-            self.end_headers()
-            self.wfile.write(b'{}')
-            return
-
-        if path == '/api/accept':
-            sess = self.session_user()
-            users = self.users()
-            if not sess or sess != next(iter(users), None):
-                self.send_error(403, 'Forbidden')
-                return
-            try:
-                payload = json.loads(body or '{}')
-            except Exception:
-                self.send_error(400)
-                return
-            target = payload.get('username', '')
-            if target in users:
-                users[target]['accepted'] = True
+            with USERS_LOCK:
+                sess = self.session_user()
+                users = self.users()
+                if not sess or sess not in users:
+                    self.send_error(403, 'Forbidden')
+                    return
+                try:
+                    payload = json.loads(body or '{}')
+                except Exception:
+                    self.send_error(400)
+                    return
+                users[sess]['data'] = payload.get('data')
                 save_users(users)
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
@@ -343,12 +332,34 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(b'{}')
             return
 
+        if path == '/api/accept':
+            with USERS_LOCK:
+                sess = self.session_user()
+                users = self.users()
+                if not sess or sess != next(iter(users), None):
+                    self.send_error(403, 'Forbidden')
+                    return
+                try:
+                    payload = json.loads(body or '{}')
+                except Exception:
+                    self.send_error(400)
+                    return
+                target = payload.get('username', '')
+                if target in users:
+                    users[target]['accepted'] = True
+                    save_users(users)
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(b'{}')
+                return
+
         self.send_error(404)
 
     def guess_type(self, path):
         ext = os.path.splitext(path)[1].lower()
         return {
-            '.html': 'text/html',
+            '.html': 'text/html; charset=utf-8',
             '.css': 'text/css',
             '.js': 'application/javascript',
             '.json': 'application/json',

@@ -56,8 +56,8 @@ function farmImg(name, active) {
   else if (n.includes('thakaryan')) src = 'assets/farm-thakaryan.svg';
   else if (n.includes('mitansh')) src = 'assets/farm-mitansh.svg';
   return `<div class="farm-img">
-    <img src="${src}" alt="${name}">
-    <div class="farm-title">${name}${active ? ' <span class="badge" style="background:#fff;color:#1b5e20">Active</span>' : ''}
+    <img src="${src}" alt="${PF.esc(name)}">
+    <div class="farm-title">${PF.esc(name)}${active ? ' <span class="badge" style="background:#fff;color:#1b5e20">Active</span>' : ''}
       <small>Poultry Farm</small></div>
   </div>`;
 }

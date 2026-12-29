@@ -29,7 +29,7 @@ async function loadUsers() {
     const users = await res.json();
     const owner = users[0];
     document.getElementById('userTable').innerHTML = users.map((u, i) =>
-      `<tr><td>${u.farm || '-'}</td><td>${u.username}</td><td>${u.mobile || '-'}</td><td>${u.email || '-'}</td>
+      `<tr><td>${PF.esc(u.farm) || '-'}</td><td>${PF.esc(u.username)}</td><td>${PF.esc(u.mobile) || '-'}</td><td>${PF.esc(u.email) || '-'}</td>
        <td>${i === 0 ? '<span class="badge">Owner</span>' : (u.accepted ? '<span class="badge" style="background:#e8f5e9;color:#2e7d32">Accepted</span>' : '<span class="badge" style="background:#fff3e0;color:#ef6c00">Pending</span>')}</td>
        <td>${i !== 0 && !u.accepted ? `<button class="btn" style="padding:4px 12px;font-size:12px" onclick="acceptUser('${u.username}')">Accept</button>` : ''}</td></tr>`
     ).join('') || '<tr><td colspan="6" class="empty">No users</td></tr>';

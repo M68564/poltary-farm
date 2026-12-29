@@ -101,7 +101,7 @@ function renderPage() {
       ? `<button class="btn" style="padding:4px 10px;font-size:12px;background:#1565c0" onclick="editSale('${s.id}')">Edit</button>
          <button class="danger" style="margin-left:4px" onclick="delSale('${s.id}')">Del</button>`
       : `<span style="font-size:11px;color:#90a4ae">locked</span>`;
-    return `<tr><td>${PF.fmtDate(s.date)}</td><td>${s.item}</td><td class="num">${s.qty}</td><td class="num">${PF.money(s.price)}</td><td class="num">${PF.money(s.total)}</td><td>${payCell(s)}</td><td>${s.customer}</td><td>${acts}</td></tr>`;
+    return `<tr><td>${PF.fmtDate(s.date)}</td><td>${s.item}</td><td class="num">${s.qty}</td><td class="num">${PF.money(s.price)}</td><td class="num">${PF.money(s.total)}</td><td>${payCell(s)}</td><td>${PF.esc(s.customer)}</td><td>${acts}</td></tr>`;
   }).join('') || '<tr><td colspan="8" class="empty">No sales recorded</td></tr>';
 
   const totQty = shown.reduce((s, x) => s + (x.qty || 0), 0);

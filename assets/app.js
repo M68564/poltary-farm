@@ -152,6 +152,8 @@ PF.today = () => {
 };
 PF.freshData = freshData;
 PF.uid = uid;
+PF.esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 PF.del = function (collection, id) {
   if (PF.needFarm()) return;
@@ -202,7 +204,7 @@ function renderHeader() {
     `<a href="${href}" class="${key === page ? 'active' : ''}">${label}</a>`).join('');
   const sel = document.getElementById('farmSelect');
   sel.innerHTML = `<option value="__all" ${PF.db.active === '__all' ? 'selected' : ''}>📊 All Farms (combined)</option>` +
-    PF.db.farms.map(f => `<option value="${f.id}" ${f.id === PF.db.active ? 'selected' : ''}>${f.name}</option>`).join('');
+    PF.db.farms.map(f => `<option value="${f.id}" ${f.id === PF.db.active ? 'selected' : ''}>${PF.esc(f.name)}</option>`).join('');
   const renBtn = document.getElementById('renameFarmBtn');
   const delBtn = document.getElementById('delFarmBtn');
   if (renBtn) renBtn.style.display = PF.isAll() ? 'none' : '';
