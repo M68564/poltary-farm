@@ -79,7 +79,8 @@ document.getElementById('healthForm').addEventListener('submit', e => {
 function renderPage() {
   const health = PF.cur().health || [];
   const t = PF.today();
-  const in7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  const d7 = new Date(); d7.setDate(d7.getDate() + 7);
+  const in7 = d7.getFullYear() + '-' + String(d7.getMonth() + 1).padStart(2, '0') + '-' + String(d7.getDate()).padStart(2, '0');
 
   document.getElementById('hTotal').textContent = health.length;
   document.getElementById('hCost').textContent = PF.money(health.reduce((s, x) => s + x.cost, 0));

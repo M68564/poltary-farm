@@ -63,8 +63,10 @@ def load_users():
 
 
 def save_users(users):
-    with open(USERS_PATH, 'w') as f:
+    tmp = USERS_PATH + '.tmp'
+    with open(tmp, 'w') as f:
         json.dump(users, f, indent=2)
+    os.replace(tmp, USERS_PATH)
 
 
 def hash_pw(pwd, salt):

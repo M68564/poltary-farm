@@ -179,9 +179,10 @@ function editSale(id) {
   if (customer === null) return;
   const payment = prompt('Payment (cash/online/loan):', s.payment || 'cash');
   if (payment === null) return;
+  const pay = ['cash', 'online', 'loan'].includes(payment.trim().toLowerCase()) ? payment.trim().toLowerCase() : 'cash';
   const q = +qty, p = +price;
   if (isNaN(q) || q < 1 || q > 5000 || isNaN(p) || p < 0) { alert('Invalid quantity or price.'); return; }
-  PF.update('sales', id, { qty: q, price: p, customer, payment, total: q * p });
+  PF.update('sales', id, { qty: q, price: p, customer, payment: pay, total: q * p });
 }
 window.editSale = editSale;
 

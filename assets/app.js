@@ -88,11 +88,14 @@ async function syncFromServer() {
     const local = loadDB();
     // First-time: upload localStorage data to server if server is empty
     if ((!mySrv || !mySrv.farms || !mySrv.farms.length) && local.farms && local.farms.length) {
-      await fetch('/api/data', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: local })
-      });
-      users[me] = Object.assign({}, users[me], { data: local });
+      const mine = ownDb();
+      if (mine.farms.length) {
+        await fetch('/api/data', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: mine })
+        });
+        users[me] = Object.assign({}, users[me], { data: mine });
+      }
     }
     const merged = mergeVisible(srv, me);
     if (merged) {
