@@ -232,6 +232,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             pwd = params.get('password', [''])[0]
             users = self.users()
             if user not in users:
+                # Allow login with registered email ID
+                match = next((k for k, v in users.items() if v.get('email', '').lower() == user.lower()), None)
+                if match:
+                    user = match
+            if user not in users:
                 self.serve_login(error='Incorrect — pehle register karein.')
                 return
             u = users[user]

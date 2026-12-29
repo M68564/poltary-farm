@@ -19,6 +19,7 @@
     <div class="card expense"><div class="label">Total Expenses</div><div class="value" id="dExpenses">0</div></div>
     <div class="card profit"><div class="label">Profit / Loss</div><div class="value" id="dProfit">0</div></div>
     <div class="card"><div class="label">Total Birds</div><div class="value" id="dBirds">0</div></div>
+    <div class="card" style="border-color:#ffb300"><div class="label">Pending Loan</div><div class="value" id="dLoan" style="color:#ef6c00">₹0.00</div></div>
   </div>
   <div class="two-col">
     <div class="panel">
@@ -52,6 +53,9 @@ function renderPage() {
   p.parentElement.classList.toggle('profit', profit >= 0);
   p.parentElement.classList.toggle('expense', profit < 0);
   document.getElementById('dBirds').textContent = totalBirds.toLocaleString();
+
+  const pendingLoan = d.sales.filter(s => s.payment === 'loan' && !s.loanClear).reduce((s, x) => s + (x.total || 0), 0);
+  document.getElementById('dLoan').textContent = PF.money(pendingLoan);
 
   const byMonth = {};
   d.sales.forEach(s => { const m = (s.date || '').slice(0, 7); if (m) byMonth[m] = (byMonth[m] || 0) + (s.total || 0); });
