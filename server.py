@@ -41,6 +41,14 @@ def load_users():
             'hash': hashlib.pbkdf2_hmac('sha256', p.encode(), salt.encode(), 100000).hex(),
             'farm': 'Thakaryan Poultry Farm'
         }
+    if not users:
+        # Fresh install (e.g. Render deploy): create default admin
+        salt = secrets.token_hex(16)
+        users['admin'] = {
+            'salt': salt,
+            'hash': hashlib.pbkdf2_hmac('sha256', b'admin123', salt.encode(), 100000).hex(),
+            'farm': 'Thakaryan Poultry Farm'
+        }
     return users
 
 
