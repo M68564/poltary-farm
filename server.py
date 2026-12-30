@@ -141,6 +141,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_response(status)
         self.send_header('Content-Type', content_type)
         self.send_header('Content-Length', str(len(content)))
+        if path.endswith('.html'):
+            self.send_header('Cache-Control', 'no-cache')  # always revalidate pages
         self.end_headers()
         self.wfile.write(content)
 
@@ -386,6 +388,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return
 
         self.send_error(404)
+
+    def end_headers(self):
+        # Pages must always revalidate — prevents stale cached HTML on phones
+        p = urllib.parse.urlparse(self.path).path
+        if p == '/' or p.endswith('.html'):
+            self.send_header('Cache-Control', 'no-cache')
+        super().end_headers()
 
     def guess_type(self, path):
         ext = os.path.splitext(path)[1].lower()

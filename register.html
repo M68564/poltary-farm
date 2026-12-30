@@ -23,7 +23,8 @@
   }
   body::before {
     content: '';
-    position: absolute; inset: 0;
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    inset: 0;
     background: radial-gradient(ellipse at 70% 20%, rgba(255,241,118,.15), transparent 55%);
     pointer-events: none;
   }
@@ -45,11 +46,17 @@
   .login-box h1 {
     font-size: 21px;
     text-align: center;
-    background: linear-gradient(90deg, #1b5e20, #43a047, #f9a825);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: #1b5e20;
     margin-bottom: 4px;
+  }
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .login-box h1 {
+      background: linear-gradient(90deg, #1b5e20, #43a047, #f9a825);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
   }
   .login-box p { font-size: 13px; color: #78909c; text-align: center; margin-bottom: 18px; }
   label { font-size: 12px; color: #546e7a; display: block; margin: 12px 0 5px; font-weight: 600; letter-spacing: .3px; }
@@ -58,7 +65,7 @@
     padding: 11px 14px;
     border: 1.5px solid #cfd8dc;
     border-radius: 10px;
-    font-size: 14px;
+    font-size: 16px;
     transition: border-color .2s, box-shadow .2s;
     background: #f8faf8;
   }
@@ -103,17 +110,17 @@
     <p>Create your account — register your poultry farm</p>
     <form method="POST" action="/register">
       <label>Name</label>
-      <input type="text" name="farm" required>
+      <input type="text" name="farm" required autocomplete="organization">
       <label>Mobile Number</label>
-      <input type="tel" name="mobile" placeholder="10-digit mobile number" required>
+      <input type="tel" name="mobile" placeholder="10-digit mobile number" required inputmode="numeric" autocomplete="tel-national">
       <label>Email</label>
-      <input type="email" name="email" placeholder="your@email.com" required>
+      <input type="email" name="email" placeholder="your@email.com" required autocomplete="email" inputmode="email">
       <label>Username</label>
-      <input type="text" name="username" required>
+      <input type="text" name="username" required autocomplete="username" autocapitalize="none">
       <label>Password</label>
-      <input type="password" name="password" required>
+      <input type="password" name="password" required autocomplete="new-password">
       <label>Confirm Password</label>
-      <input type="password" name="password2" required>
+      <input type="password" name="password2" required autocomplete="new-password">
       <button type="submit">Register →</button>
     </form>
     <!--ERROR-->

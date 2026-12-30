@@ -1,3 +1,20 @@
+// ---- Polyfills for very old Android browsers ----
+if (!String.prototype.padStart) {
+  String.prototype.padStart = function (n, c) {
+    c = c || ' '; n = n - this.length;
+    return n > 0 ? Array(n + 1).join(c) + this : this;
+  };
+}
+if (!Object.values) {
+  Object.values = function (o) { return Object.keys(o).map(function (k) { return o[k]; }); };
+}
+if (!Array.prototype.includes) {
+  Array.prototype.includes = function (v) { return this.indexOf(v) !== -1; };
+}
+if (!String.prototype.includes) {
+  String.prototype.includes = function (v) { return this.indexOf(v) !== -1; };
+}
+
 // Shared data layer + header for all pages
 const PF = {};
 function getCookie(name) {
@@ -76,11 +93,12 @@ function ownDb() {
   return { farms: mine, active, data, namesMigrated: true };
 }
 
-PF.saveLocal = () => localStorage.setItem(LS, JSON.stringify(PF.db));
+PF.saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify(PF.db)); } catch (e) { /* private mode / full storage */ } };
 
 PF._dirty = false;
 PF._seq = 0;
 function postData() {
+  if (typeof fetch === 'undefined') return Promise.resolve(null); // very old browser — localStorage only
   const seq = ++PF._seq;
   return fetch('/api/data', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },

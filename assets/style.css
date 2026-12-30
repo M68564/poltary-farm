@@ -11,7 +11,9 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
   font-family: "Segoe UI", Arial, sans-serif;
+  background-color: #f4f6f4;
   background: linear-gradient(180deg, #eef4ee 0%, #f7f9f5 40%, #eef2ec 100%);
+  color: #263238;
   color: var(--text);
   min-height: 100vh;
   position: relative;
@@ -19,6 +21,7 @@ body {
 body::before {
   content: '';
   position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
   inset: 0;
   background: url('wallpaper.svg') center/cover no-repeat;
   opacity: .14;
@@ -28,6 +31,7 @@ body::before {
 body::after {
   content: '';
   position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
   inset: 0;
   background: linear-gradient(180deg, rgba(238,244,238,.55) 0%, rgba(247,249,245,.75) 100%);
   z-index: -1;
@@ -81,7 +85,9 @@ nav .soon small { font-size: 10px; opacity: .8; }
 main { max-width: 1100px; margin: 20px auto; padding: 0 16px 40px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
 .card {
+  background-color: #ffffff;
   background: var(--card);
+  border: 1px solid #e0e0e0;
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 16px;
@@ -89,13 +95,15 @@ main { max-width: 1100px; margin: 20px auto; padding: 0 16px 40px; }
   transition: transform .15s, box-shadow .15s;
 }
 .card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(27,94,32,.12); }
-.card .label { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
-.card .value { font-size: 26px; font-weight: 700; margin-top: 6px; }
-.card.profit .value { color: var(--green); }
-.card.expense .value { color: var(--red); }
-.card.sales .value { color: var(--green-dark); }
+.card .label { font-size: 13px; color: #78909c; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.card .value { font-size: 26px; font-weight: 700; margin-top: 6px; overflow-wrap: break-word; }
+.card.profit .value { color: #2e7d32; color: var(--green); }
+.card.expense .value { color: #c62828; color: var(--red); }
+.card.sales .value { color: #1b5e20; color: var(--green-dark); }
 .panel {
+  background-color: #ffffff;
   background: var(--card);
+  border: 1px solid #e0e0e0;
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 18px;
@@ -104,10 +112,11 @@ main { max-width: 1100px; margin: 20px auto; padding: 0 16px 40px; }
 }
 .panel h2 { font-size: 16px; margin-bottom: 12px; }
 form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
-label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+label { font-size: 12px; color: #78909c; color: var(--muted); display: block; margin-bottom: 4px; }
 input, select, textarea {
   width: 100%;
   padding: 8px 10px;
+  border: 1px solid #e0e0e0;
   border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 14px;
@@ -126,23 +135,23 @@ button.btn {
   transition: transform .12s, box-shadow .12s;
 }
 button.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(27,94,32,.3); background: linear-gradient(90deg, #14532d, #1b5e20); }
-button.danger { background: var(--red); padding: 4px 10px; font-size: 12px; border: none; border-radius: 4px; cursor: pointer; color: #fff; }
+button.danger { background: #c62828; background: var(--red); padding: 4px 10px; font-size: 12px; border: none; border-radius: 4px; cursor: pointer; color: #fff; }
 button.danger:hover { background: #8e0000; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
-th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #e0e0e0; border-bottom: 1px solid var(--border); overflow-wrap: break-word; }
+th { color: #78909c; color: var(--muted); font-size: 12px; text-transform: uppercase; }
 td.num { text-align: right; }
-.empty { color: var(--muted); text-align: center; padding: 20px; }
+.empty { color: #78909c; color: var(--muted); text-align: center; padding: 20px; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
 h3 { font-size: 14px; margin: 14px 0 8px; color: var(--muted); text-transform: uppercase; }
-.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; background: #e8f5e9; color: var(--green-dark); }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; background: #e8f5e9; color: #1b5e20; color: var(--green-dark); }
 .page-title { font-size: 18px; margin-bottom: 14px; }
 .farm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-.farm-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-.farm-card h3 { margin: 0 0 10px; color: var(--text); text-transform: none; font-size: 16px; }
+.farm-card { background-color: #fff; background: var(--card); border: 1px solid #e0e0e0; border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.farm-card h3 { margin: 0 0 10px; color: #263238; color: var(--text); text-transform: none; font-size: 16px; }
 .farm-card .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 13px; margin-bottom: 12px; }
-.farm-card .stats span { color: var(--muted); }
+.farm-card .stats span { color: #78909c; color: var(--muted); }
 .farm-card .actions { display: flex; gap: 8px; }
 .farm-card .actions button { flex: 1; }
 .chip {
@@ -155,13 +164,14 @@ h3 { font-size: 14px; margin: 14px 0 8px; color: var(--muted); text-transform: u
   margin: 2px;
   font-family: inherit;
 }
-.chip.active { background: var(--green); color: #fff; border-color: var(--green); }
+.chip.active { background: #2e7d32; background: var(--green); color: #fff; border-color: #2e7d32; border-color: var(--green); }
 .farm-img {
   position: relative;
   height: 130px;
   border-radius: 8px;
   overflow: hidden;
   margin-bottom: 12px;
+  border: 1px solid #e0e0e0;
   border: 1px solid var(--border);
 }
 .farm-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -184,9 +194,9 @@ input, select, textarea { font-size: 16px; } /* prevents iOS auto-zoom */
   header { padding: 10px 12px; }
   header h1 { font-size: 17px; }
   .farm-row select { max-width: 160px; font-size: 12px; }
-  .nav-btn { font-size: 12px; padding: 4px 8px; }
+  .nav-btn { font-size: 12px; padding: 6px 10px; }
   nav { gap: 4px; }
-  nav a, nav .soon { padding: 6px 10px; font-size: 13px; }
+  nav a, nav .soon { padding: 8px 12px; font-size: 13px; }
   main { padding: 0 8px 30px; margin-top: 12px; }
   .cards { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .card { padding: 12px; }
@@ -195,10 +205,17 @@ input, select, textarea { font-size: 16px; } /* prevents iOS auto-zoom */
   .panel { padding: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .panel table { min-width: 540px; }
   table { font-size: 13px; }
-  th, td { padding: 7px 6px; }
+  th, td { padding: 8px 6px; }
+  /* 16px !important — inline 13px styles also get overridden, stops iPhone auto-zoom */
+  input, select, textarea { font-size: 16px !important; }
+  button.danger { padding: 8px 12px; font-size: 13px; }
+  button.btn { padding: 10px 16px; }
+  .chip { padding: 6px 14px; font-size: 13px; }
   .two-col { grid-template-columns: 1fr; }
   .farm-grid { grid-template-columns: 1fr; }
   form { grid-template-columns: 1fr; }
+  /* keep add-row inputs usable inside scrollable tables */
+  .panel input, .panel select { min-height: 34px; }
 }
 @media (max-width: 380px) {
   .cards { grid-template-columns: 1fr 1fr; }
