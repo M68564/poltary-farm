@@ -40,7 +40,7 @@ document.getElementById('birdForm').addEventListener('submit', e => {
   e.preventDefault();
   if (PF.needFarm()) return;
   const f = new FormData(e.target);
-  PF.cur().birds.push({ id: PF.uid(), type: f.get('type'), count: +f.get('count'), date: f.get('date'), notes: f.get('notes') || '' });
+  PF.cur().birds.push({ id: PF.uid(), type: f.get('type'), count: +f.get('count'), date: f.get('date'), notes: f.get('notes') || '', ts: Date.now(), by: PF_USER });
   PF.save();
   e.target.reset();
   e.target.date.value = PF.today();

@@ -28,17 +28,28 @@ if not SECRET:
 def load_users():
     users = {}
     if os.path.exists(USERS_PATH):
-        with open(USERS_PATH, 'r') as f:
-            users = json.load(f)
+        try:
+            with open(USERS_PATH, 'r') as f:
+                users = json.load(f)
+        except Exception:
+            # Corrupt file — preserve it for recovery, start fresh
+            try:
+                os.replace(USERS_PATH, USERS_PATH + '.corrupt')
+            except Exception:
+                pass
+            users = {}
+    if not isinstance(users, dict):
+        users = {}
     if users:
-        # Ensure default admin always exists
+        # Ensure default admin always exists AND stays first (owner = first key)
         if 'admin' not in users:
             salt = secrets.token_hex(16)
-            users['admin'] = {
+            admin_entry = {
                 'salt': salt,
                 'hash': hashlib.pbkdf2_hmac('sha256', b'admin123', salt.encode(), 100000).hex(),
                 'farm': 'Thakaryan Poultry Farm'
             }
+            users = {'admin': admin_entry, **users}
         return users
     # First run: migrate admin from config.json if present
     if os.path.exists(CONFIG_PATH):
@@ -78,7 +89,7 @@ def session_token(user):
     return hmac.new(SECRET.encode(), ('sess:' + user).encode(), hashlib.sha256).hexdigest()
 
 
-BLOCKED_FILES = {'server.py', 'config.json', 'users.json', 'users.json.tmp', '.secret',
+BLOCKED_FILES = {'server.py', 'config.json', 'users.json', 'users.json.tmp', 'users.json.corrupt', '.secret',
                  'start_all.py', 'start.bat', 'render.yaml', 'requirements.txt', '.gitignore'}
 BLOCKED_DIRS = {'.git', 'bore', '__pycache__'}
 USERS_LOCK = threading.Lock()
@@ -230,8 +241,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path
-        length = int(self.headers.get('Content-Length', 0))
-        body = self.rfile.read(length).decode('utf-8')
+        try:
+            length = int(self.headers.get('Content-Length', 0))
+        except ValueError:
+            length = 0
+        if length > 5 * 1024 * 1024:
+            self.send_error(413, 'Payload too large')
+            return
+        body = self.rfile.read(length).decode('utf-8', 'replace')
         params = urllib.parse.parse_qs(body)
 
         if path == '/login':
@@ -284,6 +301,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return
                 if '@' not in email or '.' not in email.split('@')[-1]:
                     self.serve_register(error='Incorrect email address.')
+                    return
+                email_l = email.lower()
+                if any(v.get('email', '').lower() == email_l for v in users.values()):
+                    self.serve_register(error='Incorrect — ye email ID pehle se registered hai.')
                     return
                 if pwd != pwd2:
                     self.serve_register(error='Incorrect — passwords match nahi karte.')
@@ -360,9 +381,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         ext = os.path.splitext(path)[1].lower()
         return {
             '.html': 'text/html; charset=utf-8',
-            '.css': 'text/css',
-            '.js': 'application/javascript',
+            '.css': 'text/css; charset=utf-8',
+            '.js': 'application/javascript; charset=utf-8',
             '.json': 'application/json',
+            '.svg': 'image/svg+xml',
+            '.png': 'image/png',
+            '.jpg': 'image/jpeg',
+            '.jpeg': 'image/jpeg',
+            '.ico': 'image/x-icon',
+            '.webmanifest': 'application/manifest+json',
         }.get(ext, 'application/octet-stream')
 
     def log_message(self, format, *args):

@@ -4,3 +4,5 @@ config.json
 tunnel-url.txt
 __pycache__/
 *.pyc
+bore/
+server.log

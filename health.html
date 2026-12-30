@@ -68,7 +68,9 @@ document.getElementById('healthForm').addEventListener('submit', e => {
     birds: +f.get('birds') || 0,
     cost: +f.get('cost') || 0,
     nextDue: f.get('nextDue') || '',
-    notes: f.get('notes') || ''
+    notes: f.get('notes') || '',
+    ts: Date.now(),
+    by: PF_USER
   });
   PF.save();
   e.target.reset();

@@ -115,9 +115,12 @@ function deleteFarm(id) {
   PF.db.farms = PF.db.farms.filter(x => x.id !== id);
   delete PF.db.data[id];
   if (PF.db.farms.length === 0) {
-    const nf = { id: PF.uid(), name: 'Mitansh Poultry Farm', by: PF_USER };
+    const nf = { id: PF.uid(), name: 'Thakaryan Poultry Farm', by: PF_USER };
     PF.db.farms.push(nf); PF.db.data[nf.id] = PF.freshData(); PF.db.active = nf.id;
-  } else if (PF.db.active === id) PF.db.active = PF.db.farms[0].id;
+  } else if (PF.db.active === id) {
+    const mine = PF.db.farms.find(f => !f.by || f.by === PF_USER);
+    PF.db.active = mine ? mine.id : PF.db.farms[0].id;
+  }
   PF.save();
   location.reload();
 }

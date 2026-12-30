@@ -20,7 +20,8 @@ function loadDB() {
       const farm = { id: uid(), name: d.farmName || 'Thakaryan Poultry Farm', by: PF_USER };
       return { farms: [farm], active: farm.id, data: { [farm.id]: { sales: d.sales || [], expenses: d.expenses || [], birds: d.birds || [], feed: d.feed || [], health: d.health || [] } } };
     }
-    Object.values(d.data).forEach(x => { if (x) delete x.loans; });
+    if (!d.data) d.data = {};
+    Object.values(d.data || {}).forEach(x => { if (x) delete x.loans; });
     if (!d.namesMigrated) {
       d.farms.forEach(f => { if (f.name === 'My Farm') f.name = 'Thakaryan Poultry Farm'; });
       ['Thakaryan Poultry Farm', 'Mitansh Poultry Farm'].forEach(n => {
@@ -77,8 +78,23 @@ function ownDb() {
 
 PF.saveLocal = () => localStorage.setItem(LS, JSON.stringify(PF.db));
 
+PF._dirty = false;
+PF._seq = 0;
+function postData() {
+  const seq = ++PF._seq;
+  return fetch('/api/data', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data: ownDb() })
+  }).then(r => { if (r.ok && seq === PF._seq) PF._dirty = false; return r; }).catch(() => null);
+}
+
 async function syncFromServer() {
   try {
+    // Retry any unsynced local changes first — never overwrite them with stale server data
+    if (PF._dirty) {
+      const up = await postData();
+      if (!up || !up.ok) return; // still offline — keep local data, retry next cycle
+    }
     const res = await fetch('/api/data');
     if (!res.ok) return;
     const srv = await res.json();
@@ -138,10 +154,8 @@ PF.needFarm = () => {
 };
 PF.save = () => {
   PF.saveLocal();
-  fetch('/api/data', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ data: ownDb() })
-  }).catch(() => {});
+  PF._dirty = true;
+  postData();
 };
 
 PF.money = n => (n < 0 ? '-' : '') + '₹' + Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -203,13 +217,14 @@ function renderHeader() {
   const links = NAV.map(([href, key, label]) =>
     `<a href="${href}" class="${key === page ? 'active' : ''}">${label}</a>`).join('');
   const sel = document.getElementById('farmSelect');
-  sel.innerHTML = `<option value="__all" ${PF.db.active === '__all' ? 'selected' : ''}>📊 All Farms (combined)</option>` +
+  if (sel) sel.innerHTML = `<option value="__all" ${PF.db.active === '__all' ? 'selected' : ''}>📊 All Farms (combined)</option>` +
     PF.db.farms.map(f => `<option value="${f.id}" ${f.id === PF.db.active ? 'selected' : ''}>${PF.esc(f.name)}</option>`).join('');
   const renBtn = document.getElementById('renameFarmBtn');
   const delBtn = document.getElementById('delFarmBtn');
   if (renBtn) renBtn.style.display = PF.isAll() ? 'none' : '';
   if (delBtn) delBtn.style.display = PF.isAll() ? 'none' : '';
-  document.getElementById('appTitle').textContent = PF.isAll() ? '🐔 Poultry Farm Manager' : '🐔 ' + PF.farmName();
+  const ttl = document.getElementById('appTitle');
+  if (ttl) ttl.textContent = PF.isAll() ? '🐔 Poultry Farm Manager' : '🐔 ' + PF.farmName();
 }
 
 function initHeader() {
@@ -280,7 +295,10 @@ function initHeader() {
     if (PF.db.farms.length === 0) {
       const nf = { id: uid(), name: 'Thakaryan Poultry Farm', by: PF_USER };
       PF.db.farms.push(nf); PF.db.data[nf.id] = freshData(); PF.db.active = nf.id;
-    } else PF.db.active = PF.db.farms[0].id;
+    } else {
+      const mine = PF.db.farms.find(f => !f.by || f.by === PF_USER);
+      PF.db.active = mine ? mine.id : PF.db.farms[0].id;
+    }
     PF.save();
     location.reload();
   });

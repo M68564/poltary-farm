@@ -40,8 +40,8 @@ document.getElementById('feedForm').addEventListener('submit', e => {
   const type = f.get('type').trim().toLowerCase();
   const feed = PF.cur().feed;
   const existing = feed.find(x => x.type.toLowerCase() === type && x.unit === f.get('unit'));
-  if (existing) { existing.qty += +f.get('qty'); existing.date = f.get('date'); }
-  else feed.push({ id: PF.uid(), type, qty: +f.get('qty'), unit: f.get('unit'), date: f.get('date') });
+  if (existing) { existing.qty += +f.get('qty'); existing.date = f.get('date'); existing.ts = Date.now(); existing.by = PF_USER; }
+  else feed.push({ id: PF.uid(), type, qty: +f.get('qty'), unit: f.get('unit'), date: f.get('date'), ts: Date.now(), by: PF_USER });
   PF.save();
   e.target.reset();
   e.target.date.value = PF.today();
@@ -50,7 +50,7 @@ document.getElementById('feedForm').addEventListener('submit', e => {
 
 function renderPage() {
   document.getElementById('feedTable').innerHTML = PF.cur().feed.map(f =>
-    `<tr><td>${f.type}</td><td class="num">${f.qty}</td><td>${f.unit}</td><td>${PF.fmtDate(f.date)}</td><td><button class="danger" onclick="PF.del('feed','${f.id}')">Del</button></td></tr>`
+    `<tr><td>${PF.esc(f.type)}</td><td class="num">${f.qty}</td><td>${PF.esc(f.unit)}</td><td>${PF.fmtDate(f.date)}</td><td><button class="danger" onclick="PF.del('feed','${f.id}')">Del</button></td></tr>`
   ).join('') || '<tr><td colspan="5" class="empty">No feed recorded</td></tr>';
 }
 renderPage();
