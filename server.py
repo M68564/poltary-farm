@@ -50,6 +50,9 @@ def load_users():
                 'farm': 'Thakaryan Poultry Farm'
             }
             users = {'admin': admin_entry, **users}
+        elif next(iter(users)) != 'admin':
+            # admin exists but not first — move it to front so owner check works
+            users = {'admin': users['admin'], **{k: v for k, v in users.items() if k != 'admin'}}
         return users
     # First run: migrate admin from config.json if present
     if os.path.exists(CONFIG_PATH):
@@ -345,7 +348,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 except Exception:
                     self.send_error(400)
                     return
-                users[sess]['data'] = payload.get('data')
+                data = payload.get('data')
+                if not isinstance(data, dict):
+                    self.send_error(400, 'Invalid data')
+                    return
+                users[sess]['data'] = data
                 save_users(users)
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
@@ -366,6 +373,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     self.send_error(400)
                     return
                 target = payload.get('username', '')
+                if not isinstance(target, str):
+                    self.send_error(400, 'Invalid username')
+                    return
                 if target in users:
                     users[target]['accepted'] = True
                     save_users(users)
