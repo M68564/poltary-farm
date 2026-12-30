@@ -2,6 +2,7 @@ import http.server
 import socketserver
 import os
 import urllib.parse
+import urllib.request
 import hmac
 import hashlib
 import json
@@ -25,19 +26,59 @@ if not SECRET:
             f.write(SECRET)
 
 
+# ---- Optional persistent storage: Upstash Redis (survives Render redeploys) ----
+REDIS_URL = os.environ.get('UPSTASH_REDIS_REST_URL')
+REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_REST_TOKEN')
+REDIS_KEY = 'pf_users_v1'
+
+
+def redis_cmd(*args):
+    if not REDIS_URL or not REDIS_TOKEN:
+        return None
+    req = urllib.request.Request(
+        REDIS_URL,
+        data=json.dumps(list(args)).encode(),
+        headers={'Authorization': 'Bearer ' + REDIS_TOKEN, 'Content-Type': 'application/json'}
+    )
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return json.load(r).get('result')
+
+
+def redis_available():
+    if not REDIS_URL or not REDIS_TOKEN:
+        return False
+    try:
+        return redis_cmd('PING') == 'PONG'
+    except Exception:
+        return False
+
+
+USE_REDIS = redis_available()
+
+
 def load_users():
     users = {}
-    if os.path.exists(USERS_PATH):
+    if USE_REDIS:
         try:
-            with open(USERS_PATH, 'r') as f:
-                users = json.load(f)
+            raw = redis_cmd('GET', REDIS_KEY)
+            if raw:
+                users = json.loads(raw)
         except Exception:
-            # Corrupt file — preserve it for recovery, start fresh
-            try:
-                os.replace(USERS_PATH, USERS_PATH + '.corrupt')
-            except Exception:
-                pass
             users = {}
+    if not USE_REDIS or not users:
+        # File fallback — also used when Redis is empty/unreachable
+        if os.path.exists(USERS_PATH):
+            try:
+                with open(USERS_PATH, 'r') as f:
+                    file_users = json.load(f)
+                if isinstance(file_users, dict) and file_users:
+                    users = file_users
+            except Exception:
+                # Corrupt file — preserve it for recovery, start fresh
+                try:
+                    os.replace(USERS_PATH, USERS_PATH + '.corrupt')
+                except Exception:
+                    pass
     if not isinstance(users, dict):
         users = {}
     if users:
@@ -78,6 +119,12 @@ def load_users():
 
 
 def save_users(users):
+    if USE_REDIS:
+        try:
+            redis_cmd('SET', REDIS_KEY, json.dumps(users))
+            return
+        except Exception:
+            pass  # Redis down — fall back to file so data is never lost
     tmp = USERS_PATH + '.tmp'
     with open(tmp, 'w') as f:
         json.dump(users, f, indent=2)
@@ -419,7 +466,7 @@ if __name__ == '__main__':
     socketserver.ThreadingTCPServer.allow_reuse_address = True
     socketserver.ThreadingTCPServer.daemon_threads = True
     with socketserver.ThreadingTCPServer(('0.0.0.0', PORT), Handler) as httpd:
-        print(f'Server running at http://localhost:{PORT}')
+        print(f'Server running at http://localhost:{PORT} (storage={"redis" if USE_REDIS else "file"})')
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
