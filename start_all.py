@@ -8,10 +8,22 @@ CF_CANDIDATES = [
 ]
 URL_FILE = os.path.join(ROOT, 'tunnel-url.txt')
 
+# Load redis.env (Upstash credentials) into environment for the server
+ENV_FILE = os.path.join(ROOT, 'redis.env')
+server_env = dict(os.environ)
+if os.path.exists(ENV_FILE):
+    with open(ENV_FILE) as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith('#') and '=' in line:
+                k, v = line.split('=', 1)
+                server_env[k.strip()] = v.strip()
+
 # 1. Start the web server
 server = subprocess.Popen(
     [sys.executable, os.path.join(ROOT, 'server.py')],
     cwd=ROOT,
+    env=server_env,
     creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
 )
 print('Server started on port 8000')
