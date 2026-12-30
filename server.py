@@ -18,12 +18,20 @@ SECRET_PATH = os.path.join(ROOT, '.secret')
 SECRET = os.environ.get('SESSION_SECRET')
 if not SECRET:
     if os.path.exists(SECRET_PATH):
-        with open(SECRET_PATH, 'r') as f:
-            SECRET = f.read().strip()
-    else:
-        SECRET = secrets.token_hex(32)
-        with open(SECRET_PATH, 'w') as f:
-            f.write(SECRET)
+        try:
+            with open(SECRET_PATH, 'r') as f:
+                SECRET = f.read().strip()
+        except Exception:
+            SECRET = None
+    if not SECRET:
+        # Stable fallback — survives restarts/redeploys so users don't get logged out.
+        # Override with SESSION_SECRET env var for production.
+        SECRET = 'pfm-' + hashlib.sha256(b'poultry-farm-manager-session-key').hexdigest()[:48]
+        try:
+            with open(SECRET_PATH, 'w') as f:
+                f.write(SECRET)
+        except Exception:
+            pass
 
 
 # ---- Optional persistent storage: Upstash Redis (survives Render redeploys) ----
