@@ -120,8 +120,9 @@ async function syncFromServer() {
     const users = srv.users || {};
     const mySrv = users[me] && users[me].data;
     const local = loadDB();
-    // First-time: upload localStorage data to server if server is empty
-    if ((!mySrv || !mySrv.farms || !mySrv.farms.length) && local.farms && local.farms.length) {
+    // First-time: upload localStorage data to server ONLY if server has no data at all.
+    // (If server has data with empty farms, user was intentionally stripped — don't resurrect stale local farms.)
+    if (mySrv == null && local.farms && local.farms.length) {
       const mine = ownDb();
       if (mine.farms.length) {
         await fetch('/api/data', {
