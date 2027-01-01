@@ -100,10 +100,42 @@ PF._seq = 0;
 function postData() {
   if (typeof fetch === 'undefined') return Promise.resolve(null); // very old browser — localStorage only
   const seq = ++PF._seq;
+  const payload = { data: ownDb() };
+  const fw = sharedWrites();
+  if (Object.keys(fw).length) payload.farmWrites = fw;
   return fetch('/api/data', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ data: ownDb() })
+    body: JSON.stringify(payload)
   }).then(r => { if (r.ok && seq === PF._seq) PF._dirty = false; return r; }).catch(() => null);
+}
+
+// Records/tombstones for farms owned by other users (shared entry)
+function sharedWrites() {
+  const out = {};
+  PF.db.farms.forEach(f => {
+    if (!f.by || f.by === PF_USER) return; // own farms go via 'data'
+    const d = PF.db.data[f.id];
+    if (!d) return;
+    const dd = {};
+    ['sales', 'expenses', 'birds', 'feed', 'health'].forEach(k => { dd[k] = d[k] || []; });
+    const tomb = {};
+    ['sales', 'expenses', 'birds', 'feed', 'health'].forEach(k => {
+      const ids = (d._tomb || {})[k];
+      if (ids && ids.length) tomb[k] = ids;
+    });
+    out[f.id] = { data: dd, tomb: tomb };
+  });
+  return out;
+}
+
+function addTomb(collection, id) {
+  const f = PF.db.farms.find(x => x.id === PF.db.active);
+  if (!f || !f.by || f.by === PF_USER) return;
+  const d = PF.db.data[f.id];
+  if (!d) return;
+  d._tomb = d._tomb || {};
+  d._tomb[collection] = d._tomb[collection] || [];
+  if (d._tomb[collection].indexOf(id) === -1) d._tomb[collection].push(id);
 }
 
 async function syncFromServer() {
@@ -166,9 +198,8 @@ PF.cur = function () {
 
 PF.isAll = () => PF.db.active === '__all';
 PF.needFarm = () => {
+  // Shared farms (owned by others) are writable — record-level 'by' checks protect entries
   if (PF.isAll()) { alert('Switch to a specific farm to make changes.'); return true; }
-  const f = PF.db.farms.find(x => x.id === PF.db.active);
-  if (f && f.by && f.by !== PF_USER) { alert('Ye farm sirf dekhne ke liye hai — edit allowed nahi.'); return true; }
   return false;
 };
 PF.save = () => {
@@ -188,10 +219,17 @@ PF.uid = uid;
 PF.esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+function ownRecord(item) {
+  return item && (!item.by || item.by === PF_USER);
+}
+
 PF.del = function (collection, id) {
   if (PF.needFarm()) return;
   const d = PF.cur();
+  const item = (d[collection] || []).find(x => x.id === id);
+  if (item && !ownRecord(item)) { alert('Ye record aapka nahi hai — delete allowed nahi.'); return; }
   d[collection] = d[collection].filter(x => x.id !== id);
+  addTomb(collection, id);
   PF.save();
   if (typeof renderPage === 'function') renderPage();
 };
@@ -199,6 +237,7 @@ PF.del = function (collection, id) {
 PF.update = function (collection, id, fields) {
   if (PF.needFarm()) return;
   const item = PF.cur()[collection].find(x => x.id === id);
+  if (item && !ownRecord(item)) { alert('Ye record aapka nahi hai — edit allowed nahi.'); return; }
   if (item) Object.assign(item, fields);
   PF.save();
   if (typeof renderPage === 'function') renderPage();
@@ -207,7 +246,13 @@ PF.update = function (collection, id, fields) {
 PF.delBirds = function (ids) {
   if (PF.needFarm()) return;
   const d = PF.cur();
-  d.birds = d.birds.filter(b => !ids.includes(b.id));
+  const removable = ids.filter(id => {
+    const b = (d.birds || []).find(x => x.id === id);
+    return !b || ownRecord(b);
+  });
+  if (!removable.length) { alert('Ye records aapke nahi hain — delete allowed nahi.'); return; }
+  d.birds = d.birds.filter(b => !removable.includes(b.id));
+  removable.forEach(id => addTomb('birds', id));
   PF.save();
   if (typeof renderPage === 'function') renderPage();
 };

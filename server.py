@@ -299,6 +299,53 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         super().do_GET()
 
+    FARM_COLLECTIONS = ('sales', 'expenses', 'birds', 'feed', 'health')
+
+    def apply_farm_writes(self, users, sess, farm_writes):
+        """Merge member-submitted records into farms owned by other users.
+        Records keep their 'by' tag; only the writer's own records can be
+        updated/deleted — existing records of others are never clobbered."""
+        for fid, fw in farm_writes.items():
+            if not isinstance(fid, str) or not isinstance(fw, dict):
+                continue
+            incoming = fw.get('data') or {}
+            tomb = fw.get('tomb') or {}
+            # locate the farm's owner
+            owner = None
+            for u, v in users.items():
+                ud = v.get('data') or {}
+                if any(f.get('id') == fid for f in (ud.get('farms') or [])):
+                    owner = u
+                    break
+            if not owner or owner == sess:
+                continue  # own farms handled by the normal data path
+            od = users[owner].setdefault('data', {})
+            od.setdefault('data', {})
+            fd = od['data'].get(fid)
+            if fd is None:
+                fd = {k: [] for k in self.FARM_COLLECTIONS}
+                od['data'][fid] = fd
+            # apply tombstones — only records written by this user
+            for coll, ids in tomb.items():
+                if coll not in self.FARM_COLLECTIONS or not isinstance(ids, list):
+                    continue
+                idset = set(ids)
+                fd[coll] = [r for r in (fd.get(coll) or [])
+                            if not (r.get('id') in idset and r.get('by') == sess)]
+            # merge collections by record id
+            for coll in self.FARM_COLLECTIONS:
+                inc = incoming.get(coll)
+                if not isinstance(inc, list):
+                    continue
+                byid = {r.get('id'): r for r in (fd.get(coll) or []) if isinstance(r, dict)}
+                for r in inc:
+                    if not isinstance(r, dict):
+                        continue
+                    rid = r.get('id')
+                    if rid not in byid or r.get('by') == sess:
+                        byid[rid] = r  # new record, or writer updating own record
+                fd[coll] = list(byid.values())
+
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path
         try:
@@ -410,6 +457,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     self.send_error(400, 'Invalid data')
                     return
                 users[sess]['data'] = data
+                # Members may also write records into farms owned by others (shared entry).
+                # farmWrites: {farmId: {data: {sales:[],...}, tomb: {sales:[ids]}}}
+                farm_writes = payload.get('farmWrites')
+                if isinstance(farm_writes, dict):
+                    self.apply_farm_writes(users, sess, farm_writes)
                 save_users(users)
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
